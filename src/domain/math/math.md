@@ -1,7 +1,10 @@
 # Math
 
-Small functions that everything else uses.
+Status: in the game.
 
-- Loops: closed roads that know where a car is along them
-- Laps: the four quarters must be driven in order, so shortcuts don't count
-- Dice: random numbers that live inside the state, so a race can carry on exactly
+Small number helpers that every other part can use. They know nothing about the game.
+
+## How it works now
+
+- Numbers: keep a number between two limits, mix two numbers, move smoothly towards a number
+- Noise: patterns that look random but are the same every time, for hills and trees

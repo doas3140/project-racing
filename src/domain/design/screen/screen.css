@@ -1,0 +1,6 @@
+:root { --navy: #1f2740; --cream: #fff3d6; --red: #e02a1c; --font: 'Trebuchet MS', 'Segoe UI', sans-serif; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #1f2740; }
+.screen { position: fixed; inset: 0; color: var(--navy); font-family: var(--font); font-size: min(1vw, 1.78vh); user-select: none; }
+.screen canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; } .screen .split { position: absolute; top: 0; bottom: 0; left: 50%; width: .4em; translate: -50%; background: var(--navy); }
+.screen [hidden] { display: none !important; }
+.screen .shade { position: absolute; inset: 0; background: #000; pointer-events: none; }

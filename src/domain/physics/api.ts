@@ -1,2 +1,2 @@
-export * from "./body";
-export * from "./collisions";
+export * from './forces.ts'
+export * from './collisions.ts'

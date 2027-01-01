@@ -1,7 +1,7 @@
 # NASCAR
 
-A game about the pack.
+The pack and contact: heavy, very fast cars on an oval.
 
-- 12 cars, 10 laps on a banked oval
-- Win by using the draft and picking the right line
-- Rubbing is fine, big crashes stop the race
+- Seven computer cars drive in packs
+- Slipstream behind another car
+- One crash can become a big pile-up

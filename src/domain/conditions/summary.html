@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conditions</title>
+<link rel="stylesheet" href="/summaries/summaries.css">
+<style>
+  svg a { cursor: pointer; }
+  svg a ellipse { fill: #fff; stroke: #18211f; stroke-width: 2.5; }
+  svg a:hover ellipse, svg a:focus-visible ellipse { fill: #fff3c9; }
+  svg a:focus { outline: 0; }
+  svg text { font-family: Bahnschrift, "Segoe UI", sans-serif; text-anchor: middle; fill: #18211f; }
+  .name { font-size: 24px; } .part { font-size: 19px; fill: #55625e; }
+</style>
+</head>
+<body>
+<main>
+<p class="status">Current direction</p>
+<h1>Conditions</h1>
+<p class="lead">Everything that changes during a race. The weather changes the road, and the road changes how you drive.</p>
+
+<h2>How it connects</h2>
+<div class="picture">
+<svg viewBox="0 0 900 740" role="group" aria-label="The weather randomizer creates the forecast. The forecast affects the weather, the weather affects the road, and the road affects the driving physics.">
+  <defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#d3202b"/></marker></defs>
+  <g fill="none" stroke="#d3202b" stroke-width="3" marker-end="url(#tip)"><path d="M300 98V146"/><path d="M300 258V304"/><path d="M300 414V462"/><path d="M300 572V622"/></g>
+  <a target="_top" href="/summaries/#conditions/weather-randomizer"><ellipse cx="300" cy="52" rx="230" ry="44"/><text class="name" x="300" y="60">Weather randomizer</text></a>
+  <a target="_top" href="/summaries/#conditions/forecast"><ellipse cx="300" cy="203" rx="230" ry="53"/><text class="name" x="300" y="199">Forecast</text><text class="part" x="300" y="227">fog, rain, time, wind, temperature, humidity</text></a>
+  <a target="_top" href="/summaries/#conditions/weather"><ellipse cx="300" cy="360" rx="230" ry="53"/><text class="name" x="300" y="356">Weather</text><text class="part" x="300" y="384">the race right now, with its effects</text></a>
+  <a target="_top" href="/summaries/#conditions/road"><ellipse cx="300" cy="518" rx="230" ry="53"/><text class="name" x="300" y="514">Road</text><text class="part" x="300" y="542">temperature and wetness</text></a>
+  <a target="_top" href="/summaries/#driving-physics"><ellipse cx="300" cy="668" rx="230" ry="44"/><text class="name" x="300" y="676">Driving physics</text></a>
+  <text class="part" x="570" y="58" style="text-anchor:start">Changes a little every 10 seconds</text><text class="part" x="570" y="209" style="text-anchor:start">You see this on the screen</text><text class="part" x="570" y="366" style="text-anchor:start">You see and hear this around you</text><text class="part" x="570" y="524" style="text-anchor:start">Your tires feel this</text><text class="part" x="570" y="674" style="text-anchor:start">How the car moves</text>
+</svg>
+</div>
+<p class="note">Click a bubble to open its page.</p>
+
+<h2>An example</h2>
+<ol class="steps">
+  <li><h3>Forecast</h3>Rain climbs from 20 to 85.</li>
+  <li><h3>Weather</h3>Within a minute, it rains hard.</li>
+  <li><h3>Road</h3>The asphalt gets wet and cools down.</li>
+  <li><h3>Driving</h3>Your dry tires start to slide.</li>
+</ol>
+</main>
+</body>
+</html>

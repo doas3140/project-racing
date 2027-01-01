@@ -1,7 +1,8 @@
-# Formula car
+# Formula
 
-Light and glued to the road by downforce.
+Status: in the game.
 
-- Fast corners hold better than slow ones
-- Braking fills the battery, A empties it for 40% more power
-- Soft tires are fast and short-lived, hard ones last, wet ones need water
+The light car of the first race.
+
+- Light and quick: it speeds up, brakes and turns fast
+- Open seat, big rear wing and free wheels

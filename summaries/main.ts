@@ -1,5 +1,5 @@
 // Finds every summary.html in the domain by itself, so a new directory shows up in the menu.
-const pages = import.meta.glob<string>("../src/domain/**/summary.html", { query: "?raw", import: "default", eager: true });
+const pages = import.meta.glob("../src/domain/**/summary.html", { query: "?url", import: "default" });
 const menu = document.querySelector("nav")!;
 const frame = document.querySelector("iframe")!;
 
@@ -8,7 +8,7 @@ names.sort();
 
 function show(): void {
   const name = names.includes(location.hash.slice(1)) ? location.hash.slice(1) : names[0]!;
-  frame.srcdoc = pages[`../src/domain/${name}/summary.html`]!;
+  frame.src = `/src/domain/${name}/summary.html`;
   for (const link of menu.querySelectorAll("a")) link.classList.toggle("chosen", link.hash === `#${name}`);
 }
 

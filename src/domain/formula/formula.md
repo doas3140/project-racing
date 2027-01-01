@@ -1,7 +1,7 @@
 # Formula
 
-A game about precision and strategy.
+Precision and strategy: a light car with a lot of grip.
 
-- 6 cars, 6 laps on a road circuit
-- Win by braking well, choosing tires and timing the pit stop
-- Contact is punished: a broken wing loses downforce
+- The circuit with sharp corners
+- A real pit lane, where the crew needs 3 seconds
+- The right tires for rain, snow and a dry road

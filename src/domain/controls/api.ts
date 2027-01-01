@@ -1,4 +1,1 @@
-export * from "./controller";
-export * from "./devices";
-export * from "./input";
-export * from "./keyboard";
+export * from './controls.ts'

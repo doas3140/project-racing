@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weather randomizer</title>
+<link rel="stylesheet" href="/summaries/summaries.css">
+<style>
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; margin-bottom: 16px; }
+  .controls button { font: 600 17px var(--display); color: var(--ink); background: var(--sheet); border: 1px solid var(--line); border-radius: 4px; padding: 9px 16px; cursor: pointer; }
+  .controls button:hover, .controls button:focus-visible { border-color: var(--ink); outline: 0; }
+  .time { font: 600 40px/1 var(--display); min-width: 100px; }
+  .count { flex: 1; min-width: 200px; }
+  .count div { height: 10px; background: var(--line); border-radius: 5px; overflow: hidden; }
+  .count i { display: block; height: 100%; background: var(--red); }
+  .chain { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px; }
+  .chain .card { position: relative; }
+  .chain .card + .card::before { content: "→"; position: absolute; left: -28px; top: 50%; translate: 0 -50%; font-size: 24px; }
+  .line { display: grid; grid-template-columns: 1fr auto; margin-top: 10px; font-size: 17px; }
+  .line b { font: 600 18px var(--display); }
+  .line div { grid-column: 1 / 3; height: 9px; background: var(--paper); border-radius: 5px; overflow: hidden; }
+  .line i { display: block; height: 100%; background: var(--blue); transition: width .5s; }
+  @media (prefers-reduced-motion: reduce) { .line i { transition: none; } }
+  @media (max-width: 800px) { .chain { grid-template-columns: 1fr; } .chain .card + .card::before { content: "↓"; left: 50%; top: -18px; } }
+</style>
+</head>
+<body>
+<main>
+<p class="status">Current direction</p>
+<h1>Weather randomizer</h1>
+<p class="lead">A timer that changes the weather a little every 10 seconds. It makes the forecast first, and the weather follows.</p>
+
+<h2>Watch it work</h2>
+<div class="controls">
+  <span class="time" id="time"></span>
+  <span class="count">Next change<div><i id="count"></i></div></span>
+  <button id="pause">Pause</button>
+  <button id="speed">Real speed</button>
+  <button id="again">New race</button>
+</div>
+<div class="chain">
+  <div class="card"><h3>Forecast</h3><p class="note">What is likely within a minute</p><div id="forecast"></div></div>
+  <div class="card"><h3>Weather</h3><p class="note">What it is like right now</p><div id="weather"></div></div>
+  <div class="card"><h3>Road</h3><p class="note">What the car feels</p><div id="road"></div></div>
+</div>
+
+<h2>Rain follows its forecast</h2>
+<div class="picture">
+  <svg viewBox="0 0 900 220" role="img" aria-label="Chart of the rain forecast and the real rain, from 0 to 100, during five minutes">
+    <path d="M40 10V190H890M40 100H890M40 10H890" fill="none" stroke="#c9d1ce"/>
+    <g font-size="15" fill="#55625e" font-family="Segoe UI, sans-serif"><text x="4" y="16">100</text><text x="12" y="105">50</text><text x="20" y="194">0</text><text x="40" y="213">Start</text><text x="890" y="213" text-anchor="end">5 minutes</text></g>
+    <path id="chartForecast" fill="none" stroke="#d3202b" stroke-width="3" stroke-dasharray="7 6"/>
+    <path id="chartRain" fill="none" stroke="#1f6fc4" stroke-width="4"/>
+  </svg>
+  <div class="legend"><span style="--c:var(--red)">Rain forecast</span><span style="--c:var(--blue)">Real rain</span></div>
+</div>
+<p class="note">The gap between the lines is your chance: the time you have to change tires before the rain arrives.</p>
+
+<h2>The rules</h2>
+<ul class="ideas">
+  <li>Every 10 seconds, things change a little, not too much.</li>
+  <li>The forecast moves first. The weather takes a step towards it.</li>
+  <li>Lap 1 always has regular weather.</li>
+  <li>The time of day simply moves on. It is not random.</li>
+</ul>
+
+<h2>In the game now</h2>
+<ul class="ideas">
+  <li>A change every 10 seconds. The forecast looks about one minute ahead</li>
+  <li>Weather only starts to change after someone has finished lap 1</li>
+  <li>The start time is random between 11:00 and 17:00, and every 10 seconds are 12 minutes in the game</li>
+  <li>The forecast is honest: it never lies on purpose</li>
+</ul>
+
+<h2>Still open</h2>
+<ul class="ask">
+  <li>Is 10 seconds right, or should it be faster or slower?</li>
+  <li>Should the forecast sometimes be wrong on purpose?</li>
+</ul>
+</main>
+<script type="module">
+  import { run, NAMES, TICK_SECONDS } from './summary-demo.js'
+  const el = id => document.getElementById(id)
+  const line = (name, text, width) => `<div class="line" style="background:none;height:auto;overflow:visible"><span>${name}</span><b>${text}</b><div><i style="width:${width}%"></i></div></div>`
+  const title = name => name[0].toUpperCase() + name.slice(1)
+  // Build the rows once, then only change numbers, so the bars can move smoothly.
+  function fill(box, rows) {
+    if (box.children.length !== rows.length) box.innerHTML = rows.map(r => line(...r)).join('')
+    rows.forEach(([, text, width], i) => { box.children[i].querySelector('b').textContent = text; box.children[i].querySelector('i').style.width = width + '%' })
+  }
+  let history = []
+  const path = key => history.slice(0, 31).map((h, i) => `${i ? 'L' : 'M'}${40 + i * 850 / 30} ${190 - h[key] * 1.8}`).join('')
+
+  const timer = run(({ state }) => {
+    const { forecast, weather, road } = state, whole = Math.round
+    if (state.ticks === 0) history = []
+    history.push({ forecast: forecast.rain, rain: weather.rain })
+    fill(el('forecast'), [...NAMES.map(n => [title(n), whole(forecast[n]), forecast[n]]), ['Temperature', whole(forecast.temperature) + ' °C', forecast.temperature * 2.5], ['Humidity', whole(forecast.humidity) + '%', forecast.humidity]])
+    fill(el('weather'), NAMES.map(n => [title(n), whole(weather[n]), weather[n]]))
+    fill(el('road'), [['Wetness', whole(road.wetness), road.wetness], ['Asphalt temperature', whole(road.temperature) + ' °C', road.temperature * 2]])
+    el('chartForecast').setAttribute('d', path('forecast'))
+    el('chartRain').setAttribute('d', path('rain'))
+  }, t => {
+    el('time').textContent = `${Math.floor(t.seconds / 60)}:${String(Math.floor(t.seconds % 60)).padStart(2, '0')}`
+    el('count').style.width = t.seconds % TICK_SECONDS / TICK_SECONDS * 100 + '%'
+    if (t.seconds >= 300 && t.playing) { t.playing = false; el('pause').textContent = 'Race over' }
+  })
+  const label = () => { el('pause').textContent = timer.playing ? 'Pause' : 'Play'; el('speed').textContent = timer.speed === 1 ? '5x speed' : 'Real speed' }
+  el('pause').onclick = () => { if (timer.seconds >= 300) timer.restart(); timer.playing = !timer.playing; label() }
+  el('speed').onclick = () => { timer.speed = timer.speed === 1 ? 5 : 1; label() }
+  el('again').onclick = () => { timer.restart(); timer.playing = true; label() }
+  label()
+  globalThis.demoTimer = timer
+</script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Driving physics</title>
+<link rel="stylesheet" href="/summaries/summaries.css">
+</head>
+<body>
+<main>
+<p class="status">Exploring</p>
+<h1>Driving physics</h1>
+<p class="lead">Works out how the cars behave many times per second. Fun, readable handling matters more than realism.</p>
+
+<h2>Where it sits</h2>
+<ol class="steps">
+  <li><h3>Goes in</h3>Controller input, the temperature and wetness of the road, and the car's setup</li>
+  <li><h3>Driving physics</h3>What this car does next</li>
+  <li><h3>Comes out</h3>Where each car is and how it moves, ready to be drawn</li>
+</ol>
+
+<h2>Who does what</h2>
+<div class="grid">
+  <div class="card"><h3>Physics</h3><p>General things: solid objects, crashes, force formulas</p></div>
+  <div class="card"><h3>Driving physics</h3><p>What makes a car feel like a car</p></div>
+  <div class="card"><h3>Graphics</h3><p>Only draws the result</p></div>
+</div>
+
+<h2>Hot reload</h2>
+<p>The live state of the game is kept apart from the code. We can change how the car drives while it is in the middle of a corner, and it carries on from there.</p>
+
+<h2>In the game now</h2>
+<ul class="ideas">
+  <li>The car can slide, and grip depends on the tires, the road and the speed</li>
+  <li>Top speed is a bit more than 250 km/h</li>
+  <li>120 small steps per second</li>
+  <li>Cars can bump into each other and into the fence</li>
+</ul>
+
+<h2>Still open</h2>
+<ul class="ask">
+  <li>How much realism is still useful?</li>
+  <li>How many cars at once?</li>
+</ul>
+</main>
+</body>
+</html>

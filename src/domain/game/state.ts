@@ -1,0 +1,81 @@
+import * as conditions from '../conditions/api.ts'
+import * as controls from '../controls/api.ts'
+import * as cars from '../driving-physics/car/api.ts'
+import * as tires from '../driving-physics/car/tires/api.ts'
+import type { Driver } from '../driver/driver.ts'
+import type { Track } from '../map/api.ts'
+import * as items from '../race/items/api.ts'
+import * as pitStop from '../race/pit-stop/api.ts'
+import * as race from '../race/api.ts'
+import type { Championship } from '../race/championship/api.ts'
+import type { ComputerDriver } from '../race/computer-driver/api.ts'
+import * as games from '../games/api.ts'
+import * as traffic from '../race/traffic/api.ts'
+import type { Button } from './buttons.ts'
+
+/** autopilot: how much the car helps with steering, from 0 to 1. */
+export type Player = { autopilot: number, driver: Driver, car: cars.Car, racer: race.Racer, pit: pitStop.PitStop, pocket: items.Pocket }
+
+/**
+ * Everything that changes while you play. It is plain data without any code in it,
+ * so the code can be replaced while the game keeps going from exactly the same moment.
+ */
+export type State = {
+  phase: 'menu' | 'countdown' | 'race' | 'results'
+  paused: boolean, totalLaps: number, series: games.SeriesName
+  selected: Button | null    // the button in the menu that A presses
+  brightness: number         // of the whole picture, from 0 to 1
+  wantsFullScreen: boolean   // someone pressed the button, and the screen did not change yet
+  countdown: number          // seconds until the start
+  seconds: number            // since the start
+  leftover: number           // time that did not fill a whole step yet
+  watch: ComputerDriver[] | null   // the computer drives for both players, and everybody watches
+  championship: Championship | null   // all races one after another, for points
+  items: items.OnRoad        // boxes that are gone, and oil
+  traffic: traffic.Rival[]   // cars that the computer drives
+  players: Player[], conditions: conditions.Conditions, controls: controls.Controls
+}
+
+export function createPlayer(track: Track, number: number, driver: Driver, name: games.SeriesName, autopilot = games.SERIES[name].autopilot): Player {
+  const { place, racer } = race.lineUp(track, number)
+  return { autopilot, driver, racer, car: cars.create(place.x, place.z, place.heading, games.SERIES[name].car), pit: pitStop.create(), pocket: items.createPocket() }
+}
+
+export const createTraffic = (track: Track, name: games.SeriesName) => games.SERIES[name].traffic ? traffic.create(track, games.SERIES[name].car) : []
+
+export const create = (track: Track, name: games.SeriesName = 'formula'): State => ({
+  phase: 'menu', paused: false, totalLaps: 5, series: name, selected: 'play', brightness: 0.75, wantsFullScreen: false, countdown: 0, seconds: 0, leftover: 0, watch: null, championship: null,
+  items: items.create(), traffic: createTraffic(track, name),
+  players: [createPlayer(track, 0, 'penguin', name), createPlayer(track, 1, 'polar-bear', name)],
+  conditions: conditions.create(games.SERIES[name].climate), controls: controls.create(),
+})
+
+/** Keeps the old state, and adds only what new code expects and the old state does not have yet. */
+export function keep<T>(old: unknown, fresh: T): T {
+  if (Array.isArray(fresh)) return (Array.isArray(old) ? old.map((value, i) => i in fresh ? keep(value, fresh[i]) : value) : fresh) as T
+  if (typeof fresh !== 'object' || fresh === null) return old === undefined ? fresh : old as T
+  if (typeof old !== 'object' || old === null) return old === null ? old as T : fresh
+  const result = old as Record<string, unknown>
+  for (const [name, value] of Object.entries(fresh)) result[name] = keep(result[name], value)
+  return old as T
+}
+
+/** Replaces things in an old state that the new code no longer has, such as tires that were removed. */
+export function repair(state: State) {
+  const before = state as State & { map?: string }                            // Once the player chose a map, and now a race
+  if (before.map === 'map-2') state.series = 'nascar'
+  delete before.map
+  if (!games.SERIES[state.series]) state.series = 'formula'
+  state.conditions.weather.climate = games.SERIES[state.series].climate
+  for (const player of state.players) {
+    const { car, pit } = player
+    player.autopilot = games.limitAutopilot(state.series, player.autopilot)
+    car.kind = games.SERIES[state.series].car
+    if (!tires.TIRES.includes(car.tire)) car.tire = 'dry'
+    if (pit.next !== null && !pitStop.CHOICES.includes(pit.next)) pit.next = null
+    if (pit.lane && state.phase !== 'race') pit.lane = null
+  }
+  if (!games.SERIES[state.series].traffic) state.traffic = []
+  for (const rival of state.traffic) rival.car = keep(rival.car, cars.create(0, 0, 0, rival.car.kind))
+  return state
+}

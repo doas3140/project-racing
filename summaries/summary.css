@@ -1,6 +1,0 @@
-body { margin: 0; padding: 48px; font-family: "Segoe UI", system-ui, sans-serif; background: #f4f1ea; color: #20242c; }
-h1 { margin: 0 0 8px; font-size: 42px; }
-.intro { max-width: 640px; margin: 0 0 28px; font-size: 21px; }
-ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
-li { padding: 20px; border-radius: 10px; background: #fff; font-size: 17px; line-height: 1.45; }
-strong { display: block; margin-bottom: 4px; font-size: 19px; }

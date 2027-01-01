@@ -1,33 +1,22 @@
 # Project Racing
 
-Three racing games in one, for one or two players on the same screen. Each one plays by its own rules.
+Three racing games in one, for two players on the same screen: a penguin and a polar bear.
 
-| Game | What it is about | Its own conditions |
-| --- | --- | --- |
-| **Formula** | Precision, tires and pit strategy | Rain, a forecast, a wet road |
-| **NASCAR** | Pack racing, drafting and contact | Road heat and rubber that move the best line |
-| **Dakar** | Navigation, fuel and survival | Heat, sandstorms and night |
+| Game | What it is about |
+| --- | --- |
+| **Formula** | Precision and strategy: tires and a real pit lane |
+| **NASCAR** | The pack and contact: computer cars, slipstream and pile-ups on an oval |
+| **Dakar** | Survival: trucks, sand hills, rocks and sandstorms from A to B |
 
 ## Start
 
 ```
 npm install
-npm run dev
+npm run play
 ```
 
-Then open http://localhost:5200. Every directory has a short summary at http://localhost:5200/summaries/.
-
-## Controls
-
-| | Xbox controller | Player 1 | Player 2 |
-| --- | --- | --- | --- |
-| Steer | Left stick | A / D | ← / → |
-| Drive / brake | RT / LT | W / S | ↑ / ↓ |
-| Boost (Formula) | A | Space | Right Shift |
-| Action (next tires, repair) | X | E | Enter |
-| Pause | Menu | Esc | Esc |
+`npm run play` opens the full quality game on port 5201. `npm run dev` is for developing, on port 5200, with the summaries at `/summaries/` and a controller check at `/controllers`.
 
 ## Structure
 
-Everything is in `src/domain`. `formula`, `nascar` and `dakar` are separate games that never import from each other.
-They share `engine`, `physics`, `render`, `art`, `controls`, `sounds`, `menu` and `math`, and those know nothing about any game.
+Everything is in `src/domain`. `formula`, `nascar` and `dakar` have their own car, map and rules, and never import from each other. `games` lists the three, and everything else is shared.

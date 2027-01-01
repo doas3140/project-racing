@@ -1,7 +1,11 @@
-# Rally truck
+# Truck
 
-Tall and tough, but it needs care.
+Status: in the game.
 
-- Fuel: one tank is not enough for a stage, so refuel at the blue tent
-- Motor heat: full throttle in deep sand overheats it
-- Damage: rocks and hard landings. Stop and hold X to repair
+The big vehicle of the desert race.
+
+## In the game now
+
+- Huge wheels, a high body, and an engine that sticks out
+- Not as fast as the other cars, but soft sand hardly slows it down
+- Bigger than the other cars when it crashes

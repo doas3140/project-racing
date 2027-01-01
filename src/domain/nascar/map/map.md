@@ -1,6 +1,17 @@
-# Oval
+# Map 2
 
-Two straights and two long left bends.
+Status: in the game.
 
-- Steep in the bends, almost flat on the straights
-- Walls on both sides
+The oval for [stock cars](../../games/games.md). In the [farmland](../../map/farmland/farmland.md).
+
+## In the game now
+
+- The track of the stock cars. You choose it in the menu: Race, Stock cars
+- Two long straights and two round corners. You only turn left
+- The road is wide, and the fence is close to it
+- A long row of grandstands at the start
+- One lap is about 2 km
+
+## Ideas
+
+- Corners that lean to the inside, like on real ovals

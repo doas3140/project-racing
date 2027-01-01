@@ -1,4 +1,2 @@
-export * from "./chance";
-export * from "./laps";
-export * from "./loop";
-export * from "./numbers";
+export * from './numbers.ts'
+export * from './noise.ts'

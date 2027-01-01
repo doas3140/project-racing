@@ -1,17 +1,39 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <title>Physics</title>
-    <link rel="stylesheet" href="/summaries/summary.css" />
-  </head>
-  <body>
-    <h1>Physics</h1>
-    <p class="intro">How things move, fall and hit each other. It knows nothing about any game.</p>
-    <ul>
-      <li><strong>Driving</strong> thrust, brake, drag, steering and tire grip</li>
-      <li><strong>Falling</strong> flying over a ridge and landing</li>
-      <li><strong>Hits</strong> between two vehicles, or against something solid</li>
-    </ul>
-  </body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Physics</title>
+<link rel="stylesheet" href="/summaries/summaries.css">
+</head>
+<body>
+<main>
+<p class="status">Exploring</p>
+<h1>Physics</h1>
+<p class="lead">General rules that know nothing about cars or racing. The driving physics uses them.</p>
+
+<h2>Would it still be true in a different game?</h2>
+<div class="grid">
+  <div class="card"><h3>Yes: it belongs in physics</h3><p>How moving air pushes on any object<br>How two solid things collide<br>How heat moves between things</p></div>
+  <div class="card"><h3>No: it belongs in driving physics</h3><p>How much drag this rear wing makes<br>How a soft tire wears<br>How the car leans in a corner</p></div>
+</div>
+
+<h2>What it will do</h2>
+<ul class="ideas">
+  <li>Solid objects and collisions</li>
+  <li>General formulas for drag, lift and friction</li>
+  <li>Several small steps per drawn frame, so fast cars stay stable</li>
+  <li>Save and restore the whole world, for hot reload</li>
+</ul>
+
+<h2>In the game now</h2>
+<ul class="ideas">
+  <li>Our own small formulas for pushing, air and bumping. They are enough for two cars on a flat track</li>
+  <li>Rapier is not used. We can add it if we want jumps, flips or flying parts</li>
+</ul>
+
+<h2>Still open</h2>
+<ul class="ask"><li>Do we want jumps, flips or flying parts? Then a library called Rapier would help.</li></ul>
+</main>
+</body>
 </html>

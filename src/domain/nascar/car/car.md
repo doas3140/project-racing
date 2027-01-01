@@ -1,7 +1,8 @@
 # Stock car
 
-Heavy, strong and hard to stop.
+Status: in the game.
 
-- No downforce: the tires and the leaning road hold it
-- Damage costs power and adds drag
-- The draft cuts air drag by up to 30%
+Heavy and boxy, like in NASCAR.
+
+- Faster than the formula car on a long straight, but it speeds up, brakes and turns slower
+- A roof, doors with a number, a spoiler, and wheels under the body

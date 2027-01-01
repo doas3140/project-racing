@@ -1,0 +1,35 @@
+# Screen
+
+Status: in the game.
+
+How the game is laid out on the TV. Part of [design](../design.md).
+
+## Layout
+
+- Two players: split screen, one on the left and one on the right.
+- A shared area at the top for both players.
+
+## What the top shows
+
+- Time of day
+- The [forecast](../../conditions/forecast/forecast.md): temperature, humidity, and sliders from 0 to 100 for fog, rain and wind
+- Suggested: one bar for how [wet](../../conditions/road/wetness/wetness.md) the road is
+
+## Things to keep in mind
+
+- It is played from a couch, so bars, icons and text must be big and readable at a glance.
+- Left and right halves are narrow, so the camera must still show enough of the road ahead.
+
+## In the game now
+
+- [Conditions bar](conditions-bar/conditions-bar.md): the shared strip on top, always visible
+- [Player panel](player-panel/player-panel.md): place, lap, times, tires and speed
+- [Mini map](mini-map/mini-map.md): the track from above, with both cars
+- [FPS counter](fps-counter/fps-counter.md): if the game runs smoothly
+- [Other screen](other-screen/other-screen.md): moves the game to another monitor or TV
+- [Menu](menu/menu.md) and [results](results/results.md)
+
+## Open questions
+
+- What does the layout look like with three or four players?
+- What else needs to be always visible: position, lap, tire wear?

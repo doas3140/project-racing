@@ -1,1 +1,1 @@
-export * from "./motor";
+export { createSounds } from './sounds.ts'

@@ -1,6 +1,13 @@
-# Formula circuit
+# Map 1
 
-A road circuit with slow and fast corners.
+Status: drawn by the players.
 
-- The pit lane is on the right of the main straight
-- Every team has its own box
+The first track, in the [farmland](../../map/farmland/farmland.md). The outline is in `circuit.png`.
+
+## In the game now
+
+- The start and finish line is on the long straight at the top
+- Cars drive to the right there, so clockwise
+- One lap is 2.3 km, a bit more than 1 minute
+- A pit lane on the right of the start straight, with one box for each player
+- Grass on both sides slows you down, and a fence stops you

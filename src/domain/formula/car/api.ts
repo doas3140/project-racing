@@ -1,3 +1,2 @@
-export * from "./car";
-export * from "./model";
-export * from "./tires";
+export * from './bodywork.ts'
+export * from './car.ts'

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game</title>
+<link rel="stylesheet" href="/summaries/summaries.css">
+</head>
+<body>
+<main>
+<p class="status">In the game</p>
+<h1>Game</h1>
+<p class="lead">Puts everything together: the menu, the countdown, the race and the results.</p>
+
+<h2>How it works now</h2>
+<div class="grid">
+  <div class="card"><h3>State</h3><p>everything that changes is plain data in one place, so new code can take over a running race</p></div>
+  <div class="card"><h3>Order</h3><p>weather randomizer, forecast, weather, road, then the cars</p></div>
+  <div class="card"><h3>Steps</h3><p>120 small steps per second, no matter how fast the screen is</p></div>
+  <div class="card"><h3>Tests</h3><p>game.test.ts lets two pretend players drive a whole race. Run it with npm test</p></div>
+</div>
+</main>
+</body>
+</html>

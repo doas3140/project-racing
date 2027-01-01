@@ -1,0 +1,73 @@
+import './player-panel.css'
+import * as style from '../../art-style/cartoon-kart/api.ts'
+import * as drivers from '../../../driver/api.ts'
+import * as tires from '../../../driving-physics/car/tires/api.ts'
+import type { State } from '../../../game/state.ts'
+import type * as items from '../../../race/items/api.ts'
+import * as pitStop from '../../../race/pit-stop/api.ts'
+import * as race from '../../../race/api.ts'
+import * as games from '../../../games/api.ts'
+
+const ICONS: Record<items.Item, string> = {
+  oil: '<path d="M32 8C32 8 14 29 14 41a18 18 0 0 0 36 0C50 29 32 8 32 8Z" fill="#23202d"/><path d="M23 41a9 9 0 0 0 8 9" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>',
+  shield: '<path d="M32 7 53 14V31C53 45 43 54 32 58 21 54 11 45 11 31V14Z" fill="#2f9df4" stroke="#1f2740" stroke-width="4"/><path d="M32 14V51C24 47 18 41 18 31V19Z" fill="#a9dcff"/>',
+  rocket: '<path d="M25 44h14l-7 15Z" fill="#ff8a1c"/><path d="M19 32 9 48l12-3ZM45 32 55 48 43 45Z" fill="#1f2740"/><path d="M32 4C22 14 20 28 23 45H41C44 28 42 14 32 4Z" fill="#e02a1c" stroke="#1f2740" stroke-width="3"/><circle cx="32" cy="24" r="5.5" fill="#fff" stroke="#1f2740" stroke-width="3"/>',
+}
+const ITEM_KEYS = ['Space', 'Enter']
+
+export const PLAYER_COLORS = [style.COLORS.red, style.COLORS.blue]
+const TITLES: Record<pitStop.Choice, string> = { dry: 'Dry', snow: 'Snow', wet: 'Wet', lights: 'Lights', repair: 'Repair' }
+const GOOD_FOR: Record<pitStop.Choice, string> = { dry: 'Dry road', snow: 'Spikes', wet: 'Wet road', lights: 'See further', repair: 'Like new' }
+const NAMES: Record<tires.Tire, string> = { dry: 'Dry tires', wet: 'Wet tires', snow: 'Snow tires' }
+const KEY_NAMES = [['1', '2', '3', '4'], ['7', '8', '9', '0']], BUTTON_NAMES = ['X', 'Y', 'B', 'A'], SLIDER_KEYS = [['Q', 'E'], [',', '.']]
+
+/** Everything on one player's half: place, lap, times, speed, tires and the choice at the end of a lap. */
+export function createPlayerPanel(player: number) {
+  const root = document.createElement('div')
+  root.className = 'player-panel'
+  root.innerHTML = '<div class="who"><div class="face"></div><span class="place"></span></div><div class="laps"><strong></strong><div class="lap-time"></div><div class="last"></div></div>'
+    + '<div class="item"><svg viewBox="0 0 64 64"></svg><kbd></kbd></div><div class="notice" role="status"></div><div class="big"></div><div class="damage"><span>Damage</span><div><i></i></div></div><div class="tire"><i></i><span></span></div><div class="autopilot"><span>Autopilot <b></b></span><div class="rail"><i></i><u></u></div><small><kbd></kbd> less <em></em> more <kbd></kbd></small></div><div class="speed"><strong></strong> km/h</div>'
+    + '<div class="choice"><h2>Choose one <span class="cost"></span> <b></b></h2><div class="options">' + pitStop.CHOICES.map(tire => '<div data-tire="' + tire + '" style="--tire:' + (tire === 'lights' ? '#ffd21f' : tire === 'repair' ? '#2fae5b' : tires.TIRE_COLORS[tire]) + '"><kbd></kbd><i></i><strong>' + TITLES[tire] + '</strong><span>' + GOOD_FOR[tire] + '</span></div>').join('') + '</div></div>'
+  const find = (selector: string) => root.querySelector(selector) as HTMLElement
+  const face = find('.face'), place = find('.place'), lap = find('.laps strong'), time = find('.lap-time'), last = find('.last'), notice = find('.notice'), big = find('.big'), tire = find('.tire'), tireName = find('.tire span'), speed = find('.speed strong'), choice = find('.choice'), left = find('.choice b'), cost = find('.cost')
+  const options = [...root.querySelectorAll<HTMLElement>('.options > div')]
+  const autopilot = find('.autopilot'), help = find('.autopilot b'), helpKeys = [...root.querySelectorAll<HTMLElement>('.autopilot kbd')]
+  const item = find('.item'), icon = find('.item svg'), itemKey = find('.item kbd')
+  const damage = find('.damage')
+  let driver = ''
+  const text = (element: HTMLElement, value: string) => { if (element.textContent !== value) element.textContent = value }
+  function update(state: State) {
+    const { car, racer, pit } = state.players[player], position = race.order(state.players.map(p => p.racer)).indexOf(player) + 1
+    if (driver !== state.players[player].driver) { driver = state.players[player].driver; face.innerHTML = drivers.face(state.players[player].driver, PLAYER_COLORS[player]) }
+    const { holding, rocket, shield } = state.players[player].pocket, working = rocket > 0 ? 'rocket' : shield > 0 ? 'shield' : null, shownItem = holding ?? working
+    if (item.dataset.item !== (shownItem ?? '')) { item.dataset.item = shownItem ?? ''; icon.innerHTML = shownItem ? ICONS[shownItem] : '' }
+    item.dataset.ready = String(!!holding); text(itemKey, holding && !state.watch ? state.controls.seats[player] === null ? ITEM_KEYS[player] : 'RB' : '')
+    const laps = games.laps(state.series, state.totalLaps), { choices } = games.SERIES[state.series]
+    text(place, position + '.')
+    text(lap, games.lapWord(state.series) + ' ' + race.lap(racer, laps) + '/' + laps)
+    text(time, race.showTime(racer.finished !== null ? racer.finished : state.phase === 'race' ? state.seconds - racer.lapStart : 0))
+    const previous = racer.laps.at(-1)
+    text(last, previous === undefined ? '' : 'Last ' + race.showTime(previous) + (racer.laps.length > 1 ? '  Best ' + race.showTime(race.bestLap(racer)) : ''))
+    text(speed, String(Math.round(Math.abs(car.speed) * 3.6)))
+    text(tireName, (car.kind === 'truck' ? 'Sand tires' : NAMES[car.tire]) + (car.fogLights ? ' + lights' : '')); tire.style.setProperty('--tire', tires.TIRE_COLORS[car.tire])
+    damage.hidden = car.damage === 0; damage.style.setProperty('--share', Math.round(car.damage * 100) + '%'); damage.dataset.bad = String(car.damage > 0.65)
+    autopilot.hidden = !!state.watch
+    const percent = Math.round(state.players[player].autopilot * 100), hands = state.controls.seats[player] === null ? SLIDER_KEYS[player] : ['R ◀', '▶ R']
+    text(help, percent ? percent + '%' : 'off'); autopilot.style.setProperty('--share', percent + '%'); const { least, most } = games.autopilotLimits(state.series); autopilot.style.setProperty('--least', least * 100 + '%'); autopilot.style.setProperty('--most', most * 100 + '%'); helpKeys.forEach((key, i) => text(key, hands[i]))
+    const since = state.seconds, go = state.phase === 'race' && since < 1.1
+    text(big, state.phase === 'countdown' ? String(Math.ceil(state.countdown)) : go ? 'GO!' : racer.finished !== null ? 'Finished!' : '')
+    big.dataset.size = racer.finished !== null ? 'small' : ''
+    if (state.phase === 'countdown') big.style.scale = String(1 + 0.35 * (state.countdown - Math.floor(state.countdown)))
+    else big.style.scale = '1'
+    text(notice, state.controls.lost === player ? 'Controller lost. Use the keyboard, or press a button on it.' : car.wrecked > 0 ? 'Boom! Back in ' + Math.ceil(car.wrecked) : car.burning > 0 ? 'Your car is on fire!' : pit.changing > 0 ? (pit.next === 'lights' ? 'Adding lights…' : pit.next === 'repair' ? 'Repairing…' : 'Changing tires…') + (pit.lane ? ' ' + Math.ceil(pit.changing) : '') : pit.lane?.step === 'in' ? 'To the pit stop…' : car.spinning > 0 ? 'Crash!' : car.cheer > 0 ? 'Nice hit!' : racer.wrongWay > 1 ? 'Wrong way!' : pit.near ? 'Pit stop: keep right' : car.slipstream > 0.45 ? 'Slipstream!' : '')
+    notice.dataset.small = String(notice.textContent === 'Slipstream!')
+    choice.dataset.open = String(pit.choosing > 0)
+    if (pit.choosing > 0) {
+      const keys = state.controls.seats[player] === null ? KEY_NAMES[player] : BUTTON_NAMES
+      text(cost, pit.lane ? 'The crew needs ' + pitStop.STAND_SECONDS + ' seconds' : 'Changing costs a little speed')
+      text(left, String(Math.ceil(pit.choosing)))
+      options.forEach(option => { const i = choices.indexOf(option.dataset.tire as pitStop.Choice); option.hidden = i < 0; if (i < 0) return; text(option.querySelector('kbd')!, keys[i]); option.dataset.now = String(option.dataset.tire === 'repair' ? false : option.dataset.tire === 'lights' ? car.fogLights : option.dataset.tire === car.tire) })
+    }
+  }
+  return { root, update }
+}

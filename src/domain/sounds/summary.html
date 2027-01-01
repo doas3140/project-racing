@@ -1,16 +1,40 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <title>Sounds</title>
-    <link rel="stylesheet" href="/summaries/summary.css" />
-  </head>
-  <body>
-    <h1>Sounds</h1>
-    <p class="intro">Motor sounds, made live by the browser.</p>
-    <ul>
-      <li>One motor per player</li>
-      <li>Every game has its own note</li>
-    </ul>
-  </body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sounds</title>
+<link rel="stylesheet" href="/summaries/summaries.css">
+</head>
+<body>
+<main>
+<p class="status">In the game</p>
+<h1>Sounds</h1>
+<p class="lead">Player 1 sounds a little to the left, player 2 a little to the right. Rain and wind surround both cars.</p>
+
+<h2>Hear the gear changes</h2>
+<div class="picture">
+<svg viewBox="0 0 840 210" role="img" aria-label="As speed rises, engine pitch climbs in each gear and falls at each shift. Formula stays highest and the truck lowest.">
+  <path d="M75 16V176H810" fill="none" stroke="#c9d1ce" stroke-width="2"/>
+  <g fill="#55625e" font-size="16"><text x="20" y="24">Pitch</text><text x="752" y="201">Speed</text></g>
+  <g stroke-width="4" fill="none" stroke-linejoin="round">
+    <path stroke="#d3202b" d="M75 137L214 20V75L325 20V75L435 20V75L552 20V75L670 20V75L810 20"/>
+    <path stroke="#1f6fc4" d="M75 157L207 114V135L332 114V135L472 114V135L626 114V135L781 114H810"/>
+    <path stroke="#21804f" d="M75 164L163 139V151L251 139V151L354 139V151L465 139V151L604 139H810"/>
+  </g>
+</svg>
+<div class="legend"><span style="--c:var(--red)">Formula · high whine</span><span style="--c:var(--blue)">Stock car · deep rumble</span><span style="--c:var(--green)">Truck · rough and low</span></div>
+</div>
+<p class="note">Gas makes the engine louder. The gears only change the sound.</p>
+
+<h2>From the grid to the finish</h2>
+<ol class="steps">
+  <li><h3>Start</h3>One beep each second, then a higher one to go.</li>
+  <li><h3>Driving</h3>Tires squeal in a slide. Grass rustles under the wheels.</li>
+  <li><h3>Damage</h3>A thump on impact. Fire crackles before the explosion.</li>
+  <li><h3>Finish</h3>A rising chime on the side of each finisher.</li>
+</ol>
+<p class="note">The sound fades out on pause, in menus and results, or when the tab is hidden.</p>
+</main>
+</body>
 </html>

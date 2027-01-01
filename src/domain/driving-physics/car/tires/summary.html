@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tires</title>
+<link rel="stylesheet" href="/summaries/summaries.css">
+</head>
+<body>
+<main>
+<p class="status">Exploring. Which tires you can choose comes later.</p>
+<h1>Tires</h1>
+<p>Choose by the road: dry tires on a dry road, wet tires from about 25 wetness, and snow tires when the road is white. Cold asphalt reduces dry grip. A forecast alone never changes steering.</p>
+<p class="lead">The only part of the car that touches the road, so they matter most for how it feels.</p>
+
+<h2>Too cold, just right, too hot</h2>
+<div class="picture">
+<svg viewBox="0 0 700 250" role="img" aria-label="Grip is low when a tire is cold, highest at the right temperature, and drops again when it is too hot">
+  <path d="M250 20H450V200H250Z" fill="#d9eee2"/>
+  <path d="M60 20V200H680" fill="none" stroke="#55625e" stroke-width="2"/>
+  <path d="M60 175C190 165 240 45 350 45S510 150 680 170" fill="none" stroke="#d3202b" stroke-width="5"/>
+  <g font-family="Segoe UI, sans-serif" font-size="17" fill="#18211f" text-anchor="middle"><text x="150" y="228">Too cold</text><text x="350" y="228">Best grip</text><text x="570" y="228">Too hot</text><text x="28" y="115" transform="rotate(-90 28 115)">Grip</text></g>
+</svg>
+</div>
+<p class="note">Shows the idea, not real numbers.</p>
+
+<h2>What we would simulate</h2>
+<div class="grid">
+  <div class="card"><h3>Grip and sliding</h3><p>How hard a tire can push before it slips</p></div>
+  <div class="card"><h3>Temperature</h3><p>Changes with the road and how you drive</p></div>
+  <div class="card"><h3>Wear</h3><p>Grip fades as the tire is used up</p></div>
+  <div class="card"><h3>Four separate tires</h3><p>Each one can be in a different state</p></div>
+</div>
+
+<h2>In the game now</h2>
+<ul class="ideas">
+  <li>Dry tires (yellow): best on a dry road, very slippery in the wet</li>
+  <li>Wet tires (blue): best with a lot of water, slow when it is dry</li>
+  <li>Snow tires (white, with spikes): best on a white road</li>
+  <li>With the wrong tires the car still turns, but it drifts: the back slides out and you lose speed</li>
+  <li>With the wrong tires the car is also slower when it goes straight</li>
+  <li>On a soaked formula track dry tires cost about 25 seconds a lap. On a dry track wet tires cost 2 to 8</li>
+  <li>No wear and no tire temperature yet</li>
+</ul>
+
+<h2>Still open</h2>
+<ul class="ask">
+  <li>Which types of tire are there?</li>
+  <li>How do weather and the road change grip?</li>
+  <li>How do you notice that a tire is too hot or worn?</li>
+</ul>
+</main>
+</body>
+</html>

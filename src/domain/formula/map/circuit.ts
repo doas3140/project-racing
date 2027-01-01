@@ -1,34 +1,16 @@
-import * as math from "../../math/api";
+import * as map from '../../map/api.ts'
 
-const CORNERS: math.Point[] = [
-  [0, 0], [0, 180], [20, 300], [110, 340], [190, 290], [180, 190], [250, 130], [350, 170], [430, 110],
-  [410, -20], [310, -70], [230, -20], [150, -70], [170, -170], [110, -240], [30, -200], [0, -110],
-].map(([x, z]) => ({ x: x!, z: z! }));
+// The middle of the line in circuit.png, in pixels. It starts at the start line on the long straight and goes right.
+// The sharp corner at the top left is a little rounder than drawn, so a car fits around it.
+const DRAWN = [
+  [880, 310], [980, 312], [1050, 314], [1108, 320], [1136, 343], [1147, 385], [1163, 411], [1190, 412], [1212, 386], [1232, 352],
+  [1262, 339], [1295, 352], [1316, 385], [1325, 435], [1325, 495], [1308, 525], [1275, 531], [1215, 521], [1142, 521], [1116, 494],
+  [1098, 471], [1074, 468], [1055, 487], [1060, 511], [1078, 537], [1075, 571], [1050, 581], [1025, 558], [1013, 525], [1010, 490],
+  [988, 476], [950, 480], [905, 488], [881, 484], [875, 460], [858, 444], [828, 444], [815, 463], [815, 515], [800, 536],
+  [765, 539], [738, 512], [737, 480], [745, 440], [752, 402], [775, 391], [818, 390], [835, 374], [826, 352], [804, 342],
+  [780, 341], [765, 326], [774, 311], [800, 309],
+] as const
 
-export const circuit = math.smoothLoop(CORNERS);
-export const HALF_WIDTH = 7;
+const PIT_LANE = { from: -95, to: 110, entry: [-90, -35], lane: 8.7, box: 10.4, boxes: [34, 20] } as const
 
-/** The pit lane runs along the right side of the main straight. */
-export const PIT = { from: -80, to: 120, near: -8, far: -17, lane: -10.3, boxLane: -14.9 };
-
-/** Every team has its own box, so nobody has to wait behind another car. */
-export function boxOf(team: number): number {
-  return 12 + team * 12;
-}
-
-/** Distance from the start line, negative before it. */
-export function fromLine(along: number): number {
-  return along > circuit.length / 2 ? along - circuit.length : along;
-}
-
-export function inPitLane(along: number, left: number): boolean {
-  const at = fromLine(along);
-  return at > PIT.from && at < PIT.to && left < PIT.near && left > PIT.far;
-}
-
-export type Ground = "road" | "pit" | "grass";
-
-export function groundAt(along: number, left: number): Ground {
-  if (Math.abs(left) <= HALF_WIDTH + 0.8) return "road";
-  return inPitLane(along, left) ? "pit" : "grass";
-}
+export const create = () => map.build(DRAWN, { scale: 1.2, halfWidth: 7, wall: 12, smoothing: 300, pitLane: PIT_LANE })

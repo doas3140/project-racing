@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Road</title>
+<link rel="stylesheet" href="/summaries/summaries.css">
+</head>
+<body>
+<main>
+<p class="status">Current direction</p>
+<h1>Road</h1>
+<p class="lead">The temperature and wetness of the asphalt. The weather changes them, and you feel it while driving.</p>
+
+<h2>One track, different grip</h2>
+<div class="picture">
+<svg viewBox="0 0 700 260" role="img" aria-label="Example track with a wet part, a hot part and a finish line on the straight">
+  <g fill="none">
+    <path id="road" d="M90 210C40 210 40 60 130 60L300 60C380 60 360 130 430 130C500 130 480 50 560 50C660 50 660 210 560 210Z" stroke="#7d8986" stroke-width="38" pathLength="100"/>
+    <path d="M90 210C40 210 40 60 130 60L300 60C380 60 360 130 430 130C500 130 480 50 560 50C660 50 660 210 560 210Z" stroke="#1f6fc4" stroke-width="38" pathLength="100" stroke-dasharray="15 85" stroke-dashoffset="-30"/>
+    <path d="M90 210C40 210 40 60 130 60L300 60C380 60 360 130 430 130C500 130 480 50 560 50C660 50 660 210 560 210Z" stroke="#d3202b" stroke-width="38" pathLength="100" stroke-dasharray="3 97" stroke-dashoffset="-58"/>
+  </g>
+  <path d="M320 191V229" stroke="#fff" stroke-width="10" stroke-dasharray="6 5"/>
+  <text x="320" y="178" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="17" fill="#18211f">Finish line: choose here</text>
+</svg>
+<div class="legend"><span style="--c:var(--blue)">Wet part</span><span style="--c:var(--red)">Hot part</span></div>
+</div>
+<p class="note">An example, not a real track design.</p>
+
+<h2>What can change</h2>
+<div class="grid">
+  <a class="card" target="_top" href="/summaries/#conditions/road/wetness"><h3>Wetness</h3><p>How much water is on the road: dry, damp, wet or puddles.</p></a>
+  <a class="card" target="_top" href="/summaries/#conditions/road/asphalt-temperature"><h3>Asphalt temperature</h3><p>How warm the road itself is. Tires care about this a lot.</p></a>
+</div>
+
+<h2>Still open</h2>
+<ul class="ask">
+  <li>Is the road the same everywhere, or different in each part?</li>
+</ul>
+</main>
+</body>
+</html>

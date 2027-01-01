@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aerodynamics</title>
+<link rel="stylesheet" href="/summaries/summaries.css">
+</head>
+<body>
+<main>
+<p class="status">Exploring</p>
+<h1>Aerodynamics</h1>
+<p class="lead">Air pushes the car onto the road, but also holds it back. You can't have the best of both.</p>
+
+<h2>Try it: change the rear wing</h2>
+<div class="picture">
+  <label>Wing size, small to big<input type="range" id="wing" min="0" max="100" value="50"></label>
+  <div class="try">
+    <div><h3>Grip in fast corners</h3><div class="bar wet"><span>Low</span><div class="rail"><i id="grip"></i></div><span>High</span></div></div>
+    <div><h3>Top speed</h3><div class="bar hot"><span>Low</span><div class="rail"><i id="speed"></i></div><span>High</span></div></div>
+  </div>
+</div>
+<p class="note">Shows the idea, not real numbers.</p>
+
+<h2>How air affects a race</h2>
+<div class="grid">
+  <div class="card"><h3>Downforce</h3><p>Grows with speed, so fast corners can be taken flat out while slow ones slide</p></div>
+  <div class="card"><h3>Drag</h3><p>Limits top speed on the straight</p></div>
+  <div class="card"><h3>Slipstream</h3><p>Follow closely on a straight and you go faster</p></div>
+  <div class="card"><h3>Disturbed air</h3><p>Follow closely in a corner and you lose grip</p></div>
+</div>
+
+<h2>Still open</h2>
+<ul class="ask">
+  <li>Which parts affect the air: front wing, rear wing, floor, others?</li>
+  <li>How does wind from the weather push the car?</li>
+</ul>
+</main>
+<script>
+  const wing = document.getElementById('wing')
+  function update() {
+    document.getElementById('grip').style.setProperty('--v', 10 + wing.value * 0.8 + '%')
+    document.getElementById('speed').style.setProperty('--v', 90 - wing.value * 0.8 + '%')
+  }
+  wing.addEventListener('input', update)
+  update()
+</script>
+</body>
+</html>

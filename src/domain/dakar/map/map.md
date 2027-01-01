@@ -1,7 +1,15 @@
 # Desert
 
-Dunes made from a seed, new in every rally.
+Status: in the game.
 
-- Light sand is soft and slow, dark ground is hard and fast
-- Rocks are scattered around the route
-- The fuel depot is next to the third waypoint
+Sand hills as far as you can see. The place of the [Dakar race](../dakar.md).
+
+## In the game now
+
+- Hills on the way, and much higher ones beside it
+- No fences. Red flags on the left and blue flags on the right show the way
+- Dark red rocks on the way. They stop you and break your truck, but you can jump over them
+- Five wooden ramps, always on one side of the way
+- Three shortcuts with yellow flags. Each is about 40 meters shorter, narrower, and full of rocks
+- Palms, camels and a camp at both ends
+- Map 3 is the only way through it for now

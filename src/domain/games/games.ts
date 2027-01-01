@@ -1,0 +1,34 @@
+import type { Climate } from '../conditions/weather/weather.ts'
+import * as dakar from '../dakar/api.ts'
+import type { CarKind } from '../driving-physics/car/kinds/api.ts'
+import * as formula from '../formula/api.ts'
+import type { CreateLand, Track } from '../map/api.ts'
+import * as math from '../math/api.ts'
+import * as nascar from '../nascar/api.ts'
+import type { Choice } from '../race/pit-stop/api.ts'
+
+export type MapName = 'circuit' | 'oval' | 'desert'
+/** autopilot: how much it helps at the start, from 0 to 1. choices: what you can choose after every lap.
+ * parts: a race from A to B is driven once, and has this many parts instead of laps.
+ * traffic: computer cars drive on the track too. */
+export type Series = { title: string, map: MapName, car: CarKind, autopilot: number, climate: Climate, choices: readonly Choice[], parts?: number, traffic?: boolean }
+export type SeriesName = 'formula' | 'nascar' | 'dakar'
+
+/** The three games. This directory is the only place that knows all of them. */
+export const SERIES: Record<SeriesName, Series> = { formula: formula.RULES, nascar: nascar.RULES, dakar: dakar.RULES }
+export const NAMES = Object.keys(SERIES) as SeriesName[]
+/** Every kind of car: how it drives, how big it is, where the driver sits, and its parts. */
+export const KINDS = { formula: formula.car, 'stock-car': nascar.car, truck: dakar.car }
+/** Every track, with the land around it. */
+export const MAPS: Record<MapName, { create: () => Track, createLand: CreateLand }> = { circuit: formula.map, oval: nascar.map, desert: dakar.map }
+
+/** How many laps or parts a race has. chosen: the laps from the menu. */
+export const laps = (name: SeriesName, chosen: number) => SERIES[name].parts ?? chosen
+/** What one of them is called. */
+export const lapWord = (name: SeriesName) => SERIES[name].parts ? 'Part' : 'Lap'
+
+/** Players may move the autopilot this far away from what the race sets. */
+const ROOM = 0.2
+/** The least and the most autopilot in a race. */
+export const autopilotLimits = (name: SeriesName) => ({ least: Math.max(0, SERIES[name].autopilot - ROOM), most: Math.min(1, SERIES[name].autopilot + ROOM) })
+export const limitAutopilot = (name: SeriesName, autopilot: number) => { const { least, most } = autopilotLimits(name); return math.clamp(autopilot, least, most) }

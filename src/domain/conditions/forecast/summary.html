@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forecast</title>
+<link rel="stylesheet" href="/summaries/summaries.css">
+<style>
+  .panel { background: #1d2826; color: #fff; border-radius: 8px; padding: 22px 26px; }
+  .facts { display: flex; flex-wrap: wrap; gap: 10px 44px; margin-bottom: 20px; }
+  .facts span { color: #b9c5c1; } .facts b { display: block; color: #fff; font: 600 28px/1.2 var(--display); }
+  .level { display: grid; grid-template-columns: 80px 1fr 70px; gap: 18px; align-items: center; margin-top: 18px; font: 600 22px var(--display); }
+  .level > b { text-align: right; font-size: 30px; }
+  .slide { position: relative; height: 18px; border-radius: 9px; background: linear-gradient(90deg, #3a4a46, var(--c)); }
+  .slide i { position: absolute; top: 50%; width: 14px; height: 36px; translate: -50% -50%; border-radius: 5px; background: #fff; transition: left .6s; }
+  .slide u { position: absolute; top: -13px; translate: -50% 0; border: 8px solid transparent; border-top-color: var(--yellow); border-bottom: 0; transition: left .6s; }
+  .hide-now u { display: none; }
+  .bottom { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; margin-top: 26px; }
+  .bottom button { font: 600 17px var(--display); color: var(--ink); background: #fff; border: 0; border-radius: 4px; padding: 9px 16px; cursor: pointer; }
+  .bottom label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+  .bottom input { width: 20px; height: 20px; accent-color: var(--yellow); }
+  .panel :focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .slide i, .slide u { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+<p class="status">Current direction. The real UI is not designed yet.</p>
+<h1>Forecast</h1>
+<p class="lead">Sliders from 0 to 100 that say what is likely in the next minute. 99 for rain means it will most likely rain very hard.</p>
+
+<h2>What players see</h2>
+<div class="panel hide-now" id="panel">
+  <div class="facts">
+    <span>Time<b id="clock"></b></span>
+    <span>Temperature<b id="temperature"></b></span>
+    <span>Humidity<b id="humidity"></b></span>
+  </div>
+  <div id="levels"></div>
+  <div class="bottom">
+    <button id="pause">Pause</button>
+    <button id="again">New race</button>
+    <label><input type="checkbox" id="now">Show the weather right now</label>
+  </div>
+</div>
+<p class="note">Changes every 10 seconds in the game, and five times faster here. Tick the box to see a yellow marker for the weather right now, chasing the forecast.</p>
+
+<h2>What is in it</h2>
+<div class="grid">
+  <div class="card"><h3>Fog, rain and wind</h3><p>How strong each is likely to be soon</p></div>
+  <div class="card"><h3>Time</h3><p>Day, sunset or night</p></div>
+  <a class="card" target="_top" href="/summaries/#conditions/forecast/temperature"><h3>Temperature</h3><p>How cold or hot the air is</p></a>
+  <a class="card" target="_top" href="/summaries/#conditions/forecast/humidity"><h3>Humidity</h3><p>How much water is in the air</p></a>
+</div>
+
+<h2>Still open</h2>
+<ul class="ask">
+  <li>Do players also see how strong the weather is right now, or only the forecast?</li>
+  <li>Should the forecast sometimes be wrong on purpose?</li>
+</ul>
+</main>
+<script type="module">
+  import { run, clock, NAMES } from '../weather-randomizer/summary-demo.js'
+  const el = id => document.getElementById(id)
+  const colors = { fog: '#dfe7e5', rain: '#3f8fe8', wind: '#4fbf83' }
+  el('levels').innerHTML = NAMES.map(n => `<div class="level" style="--c:${colors[n]}"><span>${n[0].toUpperCase() + n.slice(1)}</span><div class="slide"><u id="${n}Now"></u><i id="${n}Mark"></i></div><b id="${n}Number"></b></div>`).join('')
+  const timer = run(({ state }) => {
+    el('clock').textContent = clock(state.hour)
+    el('temperature').textContent = Math.round(state.forecast.temperature) + ' °C'
+    el('humidity').textContent = Math.round(state.forecast.humidity) + '%'
+    for (const n of NAMES) {
+      el(n + 'Number').textContent = Math.round(state.forecast[n])
+      el(n + 'Mark').style.left = state.forecast[n] + '%'
+      el(n + 'Now').style.left = state.weather[n] + '%'
+    }
+  })
+  el('pause').onclick = () => { timer.playing = !timer.playing; el('pause').textContent = timer.playing ? 'Pause' : 'Play' }
+  el('again').onclick = () => { timer.restart(); timer.playing = true; el('pause').textContent = 'Pause' }
+  el('now').onchange = () => el('panel').classList.toggle('hide-now', !el('now').checked)
+  globalThis.demoTimer = timer
+</script>
+</body>
+</html>

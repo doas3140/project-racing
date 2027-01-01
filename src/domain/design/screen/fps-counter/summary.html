@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FPS counter</title>
+<link rel="stylesheet" href="/summaries/summaries.css">
+</head>
+<body>
+<main>
+<p class="status">In the game</p>
+<h1>FPS counter</h1>
+<p class="lead">Shows if the game runs smoothly.</p>
+
+<div class="picture">
+<svg viewBox="0 0 700 130" role="img" aria-label="Three counters: 60 in green, 26 in yellow and 21 in red"><g font-family="Segoe UI, sans-serif" font-weight="700" font-size="38" text-anchor="middle"><g fill="#1f2740"><rect x="60" y="30" width="170" height="70" rx="14"/><rect x="265" y="30" width="170" height="70" rx="14"/><rect x="470" y="30" width="170" height="70" rx="14"/></g><text x="145" y="79" fill="#6fe08f">60</text><text x="350" y="79" fill="#ffd21f">26</text><text x="555" y="79" fill="#ff8a75">21</text></g></svg>
+</div>
+
+<h2>In the game now</h2>
+<ul class="ideas">
+  <li>Always visible at the top, under the weather</li>
+  <li>The big number is how many pictures you see each second. More is smoother</li>
+  <li>Green is 28 or more, yellow is a bit slow, red is below 24</li>
+  <li>The longest wait shows stutter: at 30 pictures per second it should be about 33 ms</li>
+</ul>
+</main>
+</body>
+</html>

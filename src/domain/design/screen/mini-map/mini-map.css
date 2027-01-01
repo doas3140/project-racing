@@ -1,0 +1,4 @@
+.mini-map { position: absolute; right: 1.2em; top: 20em; width: 13em; height: 13em; overflow: visible; }
+.mini-map path { fill: none; stroke-linejoin: round; } .mini-map .edge { stroke: var(--navy); stroke-width: 11; } .mini-map .way { stroke: #fff; stroke-width: 6; } .mini-map .line { stroke: var(--red); stroke-width: 4; }
+.mini-map circle { stroke: var(--navy); stroke-width: 2; }
+.mini-map .rival { fill: #f7b71d; stroke-width: 1.5; }

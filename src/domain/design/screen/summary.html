@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen</title>
+<link rel="stylesheet" href="/summaries/summaries.css">
+</head>
+<body>
+<main>
+<p class="status">Current direction</p>
+<h1>Screen</h1>
+<p class="lead">One TV, two halves, and one shared strip on top: the time, the forecast and how wet the road is.</p>
+
+<h2>The TV</h2>
+<div class="tv" role="img" aria-label="TV with the time of day, forecast and road wetness on top, player 1 on the left and player 2 on the right">
+  <div class="top" style="grid-template-columns:auto 1fr 1fr;align-items:center">
+    <div><b style="font:600 26px var(--display)">18:30</b> Sunset<br>21 °C, humidity 60%</div>
+    <div><div class="bar wet" style="grid-template-columns:48px 1fr 30px"><span>Fog</span><div class="rail"><i style="--v:20%"></i></div><span>20</span></div><div class="bar wet" style="grid-template-columns:48px 1fr 30px"><span>Rain</span><div class="rail"><i style="--v:85%"></i></div><span>85</span></div><div class="bar wet" style="grid-template-columns:48px 1fr 30px"><span>Wind</span><div class="rail"><i style="--v:40%"></i></div><span>40</span></div></div>
+    <div class="bar wet"><span>Dry</span><div class="rail"><i style="--v:35%"></i></div><span>Wet</span></div>
+  </div>
+  <div class="halves">
+    <svg viewBox="0 0 320 300"><rect width="320" height="120" fill="#a9c8dd"/><rect y="120" width="320" height="180" fill="#5f8a5b"/><path d="M150 120H170L290 300H30Z" fill="#4a5451"/><path d="M160 130V300" stroke="#fff" stroke-width="3" stroke-dasharray="16 14"/><path d="M130 262h60v22h-60zM145 236h30v40h-30z" fill="#d3202b"/><path d="M116 256h18v28h-18zM186 256h18v28h-18z" fill="#111"/><text x="14" y="30" font-family="Segoe UI, sans-serif" font-size="19" fill="#18211f">Player 1</text></svg>
+    <svg viewBox="0 0 320 300"><rect width="320" height="120" fill="#a9c8dd"/><rect y="120" width="320" height="180" fill="#5f8a5b"/><path d="M190 120H210L290 300H30Z" fill="#4a5451"/><path d="M200 130L160 300" stroke="#fff" stroke-width="3" stroke-dasharray="16 14"/><path d="M130 262h60v22h-60zM145 236h30v40h-30z" fill="#1f6fc4"/><path d="M116 256h18v28h-18zM186 256h18v28h-18z" fill="#111"/><text x="14" y="30" font-family="Segoe UI, sans-serif" font-size="19" fill="#18211f">Player 2</text></svg>
+  </div>
+</div>
+
+<h2>What is on top</h2>
+<div class="grid">
+  <div class="card"><h3>Facts</h3><p>Time of day, temperature and humidity</p></div>
+  <div class="card"><h3>Forecast</h3><p>Fog, rain and wind, from 0 to 100</p></div>
+  <div class="card"><h3>Road</h3><p>How wet it is right now. Suggested.</p></div>
+</div>
+
+<h2>Keep in mind</h2>
+<ul class="ideas">
+  <li>You play from a couch, so everything must be readable at a glance.</li>
+  <li>Each half is narrow, so the camera must still show enough of the road ahead.</li>
+</ul>
+
+<h2>In the game now</h2>
+<ul class="ideas">
+  <li>Conditions bar: the shared strip on top, always visible</li>
+  <li>Player panel: place, lap, times, tires and speed</li>
+  <li>Menu and results</li>
+</ul>
+
+<h2>Still open</h2>
+<ul class="ask">
+  <li>What does it look like with three or four players?</li>
+  <li>What else is always visible: position, lap, tire wear?</li>
+</ul>
+</main>
+</body>
+</html>

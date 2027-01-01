@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animation style</title>
+<link rel="stylesheet" href="/summaries/summaries.css">
+<style>
+  .styles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .style { background: var(--sheet); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .style svg { display: block; width: 100%; height: auto; background: #cfe0ea; }
+  .style div { padding: 14px 18px; } .style p { margin: 0; font-size: 17px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; margin: 16px 0 8px; }
+  .controls button { font: 600 17px var(--display); color: var(--ink); background: var(--sheet); border: 1px solid var(--line); border-radius: 4px; padding: 9px 16px; cursor: pointer; }
+  .controls button:hover, .controls button:focus-visible { border-color: var(--ink); outline: 0; }
+  .controls label { flex: 1; min-width: 240px; display: flex; gap: 14px; align-items: center; }
+  .controls input { flex: 1; }
+  @media (max-width: 800px) { .styles { gap: 6px; } .style div { padding: 10px; } .style p { font-size: 15px; } }
+</style>
+</head>
+<body>
+<main>
+<p class="status">Exploring, nothing decided</p>
+<h1>Animation style</h1>
+<p class="lead">The same car starts, hits a bump and brakes. Only the way it moves is different. Which one feels like your game?</p>
+
+<div class="styles">
+  <div class="style">
+    <svg id="realistic" viewBox="0 0 320 200" role="img" aria-label="A small car with a polar bear, moving in the realistic style"></svg>
+    <div><h3>Realistic</h3><p>Small, heavy movements. Serious, but hard to see from a couch.</p></div>
+  </div>
+  <div class="style">
+    <svg id="cartoon" viewBox="0 0 320 200" role="img" aria-label="A small car with a polar bear, moving in the cartoon style"></svg>
+    <div><h3>Cartoon</h3><p>Squashes, stretches and leans too much. Funny and easy to read.</p></div>
+  </div>
+  <div class="style">
+    <svg id="toy" viewBox="0 0 320 200" role="img" aria-label="A small car with a polar bear, moving in the toy style"></svg>
+    <div><h3>Toy</h3><p>Stiff and choppy, like stop motion. Charming, but harder to follow when fast.</p></div>
+  </div>
+</div>
+<div class="controls">
+  <button id="pause">Pause</button>
+  <button id="slow">Slow motion</button>
+  <label>How crazy?<input type="range" id="crazy" min="40" max="160" value="100"></label>
+</div>
+<p class="note">Look only at the movement. The drawing is a placeholder and the same in all three.</p>
+
+<h2>My suggestion: cartoon</h2>
+<div class="grid">
+  <div class="card"><h3>It fits the idea</h3><p>Animals in formula cars and a crazy fast pit crew</p></div>
+  <div class="card"><h3>You can read it</h3><p>Each player only has half of the TV</p></div>
+  <div class="card"><h3>It shows strategy</h3><p>A car on the wrong tires can wobble and slide</p></div>
+</div>
+
+<h2>One rule to keep it fair</h2>
+<p>The animation only changes what you see. The driving itself stays predictable.</p>
+
+<h2>Still open</h2>
+<ul class="ask">
+  <li>Which of the three, or a mix?</li>
+  <li>How crazy: a little, or completely over the top?</li>
+  <li>Which game or film moves the way you want?</li>
+</ul>
+</main>
+<script type="module">
+  const LOOP = 5, RATE = 240, PIXELS = 400, TOTAL = 1040, BUMP_TIME = 2.7, BUMP = 560
+  // lean: tilt when speeding up or braking. jump: speed off the bump. squash: how soft the body is. fps: choppy when low.
+  const STYLES = {
+    realistic: { lean: 1.6, jump: 55, squash: 0, stiff: 160, damp: 20, fps: 0, scarf: 5 },
+    cartoon: { lean: 5.5, jump: 250, squash: 1, stiff: 150, damp: 7, fps: 0, scarf: 16 },
+    toy: { lean: 5, jump: 160, squash: 0, stiff: 900, damp: 60, fps: 8, scarf: 0 },
+  }
+  const speedAt = t => t < 0.8 ? 0 : t < 1.8 ? t - 0.8 : t < 3.6 ? 1 : t < 4.2 ? 1 - (t - 3.6) / 0.6 : 0
+  const pushAt = t => t < 0.8 ? 0 : t < 1.8 ? 1 : t < 3.6 ? 0 : t < 4.2 ? -1.67 : 0
+
+  // Works out one whole loop in advance. The first round only settles the springs.
+  function record(style, crazy) {
+    const frames = [], dt = 1 / RATE
+    let tilt = 0, tiltSpeed = 0, y = 0, ySpeed = 0, squash = 0, squashSpeed = 0
+    for (let round = 0; round < 2; round++) {
+      let distance = 0
+      for (let i = 0; i < LOOP * RATE; i++) {
+        const t = i * dt
+        distance += speedAt(t) * PIXELS * dt
+        if (i === Math.round(BUMP_TIME * RATE)) { ySpeed = style.jump * Math.sqrt(crazy); squashSpeed += 3 * style.squash * crazy }
+        if (y > 0 || ySpeed > 0) {
+          ySpeed -= 900 * dt; y += ySpeed * dt
+          if (y <= 0) { squashSpeed += ySpeed * 0.022 * style.squash * crazy; y = 0; ySpeed = 0 }
+        }
+        tiltSpeed += ((-pushAt(t) * style.lean * crazy - tilt) * style.stiff - tiltSpeed * style.damp) * dt
+        tilt += tiltSpeed * dt
+        squashSpeed += ((Math.abs(pushAt(t)) * 0.07 * style.squash * crazy - squash) * 260 - squashSpeed * 9) * dt
+        squash += squashSpeed * dt
+        if (round) frames.push({ t, distance, tilt, y, squash: Math.max(-0.4, Math.min(0.4, squash)), speed: speedAt(t) })
+      }
+    }
+    return frames
+  }
+
+  const drawing = `<rect y="160" width="320" height="40" fill="#5b6663"/>
+    <g class="marks" fill="#fff"></g><path class="bump" d="M-26 160Q0 142 26 160Z" fill="#5b6663"/>
+    <ellipse class="shadow" cx="160" cy="166" rx="66" ry="5" fill="#2b3331" opacity=".45"/>
+    <g class="lift"><g class="body">
+      <path class="scarf" fill="none" stroke="#f2bd1d" stroke-width="7" stroke-linecap="round"/>
+      <g fill="#fff" stroke="#18211f" stroke-width="2"><circle cx="-10" cy="-61" r="5"/><circle cx="8" cy="-61" r="5"/><circle cy="-48" r="15"/></g>
+      <circle cx="6" cy="-51" r="2.2" fill="#18211f"/><ellipse cx="14" cy="-45" rx="4" ry="3" fill="#18211f"/>
+      <path d="M-66 -12V-26L-24 -36H20L70 -20V-10Z" fill="#d3202b"/><path d="M-72 -48H-54V-24H-62V-40H-72Z" fill="#18211f"/><path d="M56 -12H82V-6H56Z" fill="#18211f"/>
+    </g><g class="wheels"></g></g>`
+  const wheel = x => `<g transform="translate(${x} -13)"><circle r="15" fill="#18211f"/><g class="spin"><circle r="7" fill="#c9d1ce"/><path d="M0 -7V7" stroke="#18211f" stroke-width="3"/></g></g>`
+
+  const views = Object.entries(STYLES).map(([id, style]) => {
+    const svg = document.getElementById(id)
+    svg.innerHTML = drawing
+    svg.querySelector('.wheels').innerHTML = wheel(-44) + wheel(46)
+    svg.querySelector('.marks').innerHTML = Array.from({ length: 8 }, (_, i) => `<rect x="${i * 52 - 52}" y="180" width="28" height="5"/>`).join('')
+    return { style, find: name => svg.querySelector('.' + name), spins: svg.querySelectorAll('.spin') }
+  })
+  const rebuild = () => { for (const v of views) v.frames = record(v.style, crazy.value / 100) }
+  const crazy = document.getElementById('crazy')
+  crazy.oninput = () => { rebuild(); draw() }
+
+  let time = 0, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, slow = false
+  function draw() {
+    for (const { style, find, spins, frames } of views) {
+      const smooth = frames[Math.floor(time * RATE) % frames.length]
+      // The toy only gets a new pose a few times per second, but the road keeps moving smoothly.
+      const pose = style.fps ? frames[Math.floor(Math.floor(time * style.fps) / style.fps * RATE) % frames.length] : smooth
+      const set = (name, value) => find(name).setAttribute('transform', value)
+      set('marks', `translate(${-(smooth.distance % 52)} 0)`)
+      set('bump', `translate(${160 + ((BUMP - smooth.distance + TOTAL * 1.5) % TOTAL) - TOTAL / 2} 0)`)
+      set('lift', `translate(160 ${164 - pose.y})`)
+      set('body', `rotate(${pose.tilt}) scale(${1 - pose.squash} ${1 + pose.squash})`)
+      find('shadow').setAttribute('rx', 66 - pose.y * 0.5)
+      const wave = Math.sin(pose.t * 16) * style.scarf * pose.speed * crazy.value / 100, drop = 22 * (1 - pose.speed)
+      find('scarf').setAttribute('d', `M-8 -36Q-26 ${-40 + drop / 2 - wave} ${-50 + drop} ${-38 + drop + wave}`)
+      for (const s of spins) s.setAttribute('transform', `rotate(${pose.distance / 15 * 57.3})`)
+    }
+  }
+  const pause = document.getElementById('pause'), slowButton = document.getElementById('slow')
+  const label = () => { pause.textContent = playing ? 'Pause' : 'Play'; slowButton.textContent = slow ? 'Normal speed' : 'Slow motion' }
+  pause.onclick = () => { playing = !playing; label() }
+  slowButton.onclick = () => { slow = !slow; label() }
+  let last = performance.now()
+  function frame(now) {
+    if (playing) { time = (time + Math.min(0.1, (now - last) / 1000) * (slow ? 0.25 : 1)) % LOOP; draw() }
+    last = now
+    requestAnimationFrame(frame)
+  }
+  rebuild(); draw(); label(); requestAnimationFrame(frame)
+  globalThis.showAt = t => { playing = false; time = t; draw(); label() }
+</script>
+</body>
+</html>
