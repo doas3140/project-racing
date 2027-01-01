@@ -7,9 +7,10 @@ import { ahead, beside, drive as driveItself, moveLane, SAME_LANE, see, SIDE, ty
 /** What a player does in the race: the car drives itself, and the player overtakes.
  * lane: where it drives, in meters to the right of the middle, or null until it drives by itself.
  * charge: collected right behind another car, from 0 to 1. boosting: the charge is being used.
+ * saved: the player stopped the boost, so it does not start again until the stick is let go.
  * streak: how many cars it passed quickly one after another, streakLeft: seconds to pass the next one. passed: seconds since the last pass, or null. */
-export type Duel = { lane: number | null, charge: number, boosting: boolean, streak: number, streakLeft: number, passed: number | null, inFront: number[] }
-export const create = (): Duel => ({ lane: null, charge: 0, boosting: false, streak: 0, streakLeft: 0, passed: null, inFront: [] })
+export type Duel = { lane: number | null, charge: number, boosting: boolean, saved: boolean, streak: number, streakLeft: number, passed: number | null, inFront: number[] }
+export const create = (): Duel => ({ lane: null, charge: 0, boosting: false, saved: false, streak: 0, streakLeft: 0, passed: null, inFront: [] })
 
 /** The charge grows up to this many meters behind a car, is full after this many seconds right behind it, and slowly goes away. */
 const TOW = 36, FULL_SECONDS = 3, LOSES = 1 / 20
@@ -40,7 +41,7 @@ export function target(me: Seen, all: readonly Seen[], track: map.Track) {
 
 /** The button uses the charge anywhere, also to get away from somebody. Pressing again keeps the rest. */
 export function use(duel: Duel, pressed: boolean, dt: number) {
-  if (pressed) duel.boosting = !duel.boosting && duel.charge > 0
+  if (pressed) { duel.saved = duel.boosting; duel.boosting = !duel.boosting && duel.charge > 0 }
   if (!duel.boosting) return
   duel.charge = Math.max(0, duel.charge - dt / BOOST_SECONDS)
   if (!duel.charge) duel.boosting = false
@@ -54,7 +55,8 @@ export function drive(duel: Duel, me: Seen, index: number, wish: Pedals, all: re
   if (inTow && !duel.boosting) duel.charge = Math.min(1, duel.charge + dt / FULL_SECONDS * math.smoothstep(TOW, 13, next.meters))
   else if (!duel.boosting) duel.charge = Math.max(0, duel.charge - LOSES * dt)
   // Pulling out behind somebody uses the charge
-  if (side && next && duel.charge >= READY) duel.boosting = true
+  if (!side) duel.saved = false
+  if (side && next && !duel.saved && duel.charge >= READY) duel.boosting = true
 
   const goal = toPits && side > 0 ? track.halfWidth + 2 : side * SIDE
   duel.lane = toPits && side > 0 ? math.approach(duel.lane, goal, 9 * dt) : moveLane(duel.lane, goal, me, all, track, dt)
@@ -88,7 +90,7 @@ export function count(duel: Duel, me: number, all: readonly { along: number, pla
 const ATTACK = 24
 /** For the screen: is there somebody to pass, which side is free, and on which side does somebody attack? -1 is left, 1 is right, 0 is nobody. */
 export function look(everyone: Parameters<typeof see>[0], player: number, track: map.Track) {
-  const all = see(everyone, track), me = all[player], next = target(me, all, track)
+  const seen = see(everyone, track), all = seen.filter((_, i) => everyone[i].racer.finished === null), me = seen[player], next = target(me, all, track)
   const free = (side: number) => !beside(me, side, all, track) && !(next && Math.abs(next.car.offset - side * SIDE) < SAME_LANE)
   const attacker = all.find(other => {
     const meters = -ahead(me.along, other.along, track)

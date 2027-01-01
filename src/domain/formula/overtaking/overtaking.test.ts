@@ -69,3 +69,10 @@ test('a rival going into the pits and coming out behind is no pass', () => {
   assert.equal(count(duel, 0, cars, game.STEP), 0)
   assert.equal(duel.charge, 0)
 })
+
+test('a boost that the player stops stays saved until the stick is let go', () => {
+  const duel = create()
+  duel.charge = 1; duel.boosting = true
+  use(duel, true, 1 / 120)
+  assert.deepEqual([duel.boosting, duel.saved, duel.charge], [false, true, 1])
+})

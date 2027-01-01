@@ -98,6 +98,7 @@ export function repair(state: State) {
   if (!games.SERIES[state.series].traffic) state.traffic = []
   if (!games.FIELD[state.series]) state.field = []
   if (!games.RIVALS[state.series]) state.rivals = []
+  if (!games.SERIES[state.series].boxes) { state.items = items.create(); for (const player of state.players) player.pocket = items.createPocket() }   // Once every game had boxes
   for (const rival of [...state.traffic, ...state.field, ...state.rivals]) rival.car = keep(rival.car, cars.create(0, 0, 0, rival.car.kind))
   return state
 }

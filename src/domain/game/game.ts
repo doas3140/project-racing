@@ -168,8 +168,10 @@ export function step(state: State, track: map.Track, dt: number) {
   // Before a restart everybody drives on the side they chose
   const sides = players.map(player => emergencies?.side(state.emergencies, player.pit) ?? null)
   const duels = games.DUELS[state.series], field = games.FIELD[state.series], toys = games.RIVALS[state.series], all = duels?.see([...players, ...state.field], track) ?? [], laps = games.raceLaps(state)
+  // Who is done rolls out, and nobody has to drive around them
+  const racing = all.filter((_, i) => [...players, ...state.field][i].racer.finished === null)
   const needsStop = ({ car }: Player) => tires.missing(car.tire, road.wetness, road.temperature, road.snow) > WRONG_TIRES || car.damage > BROKEN
-  const wishes = players.map((player, i) => computers[i] && duels ? duels.think(player.duel, all[i], player.racer.index, all, track, needsStop(player) && player.pit.near) : computers[i]
+  const wishes = players.map((player, i) => computers[i] && duels ? duels.think(player.duel, all[i], player.racer.index, racing, track, needsStop(player) && player.pit.near) : computers[i]
     ? computerDriver.drive(computers[i], player, everyone.filter(car => car !== player.car), players[1 - i].racer.along - player.racer.along, player.pocket.holding || !games.SERIES[state.series].boxes ? null : items.nextBox(state.items, track, player.racer.along, computers[i].lane), seen[i], emergencies && now ? emergencies.roadAhead(now, player.racer.along, careful(player), road, track) : road, state.seconds, dt, computerStops(player, i), sides[i])
     : controls.pedals(state.controls, i))
   if (duels) players.forEach(({ duel, racer }, i) => duels.use(duel, !computers[i] && racer.finished === null && controls.itemTapped(state.controls, i), dt))
@@ -180,7 +182,7 @@ export function step(state: State, track: map.Track, dt: number) {
     const allowed = emergencies ? emergencies.obey(state.emergencies, able, player, [...players, ...state.traffic], track) : able
     if (duels) {
       if (player.car.wrecked > 0 || player.pit.lane || player.racer.finished !== null) { duels.letGo(player.duel); return allowed }
-      return duels.drive(player.duel, all[i], player.racer.index, allowed, all, track, road, needsStop(player) && pitStop.wantsIn(player.pit, track, player.racer.along, allowed.steer), dt)
+      return duels.drive(player.duel, all[i], player.racer.index, allowed, racing, track, road, needsStop(player) && pitStop.wantsIn(player.pit, track, player.racer.along, allowed.steer), dt)
     }
     if (!lanes || computers[i]) return allowed
     if (player.car.wrecked > 0 || player.pit.lane) { lanes.letGo(player.steering); return allowed }
@@ -205,8 +207,8 @@ export function step(state: State, track: map.Track, dt: number) {
     car: player.car, near: player.racer.index, power: pitStop.power(player.pit) * items.power(player.pocket) * (lanes?.power(player.steering) ?? 1) * (duels?.power(player.duel) ?? 1), autopilot: computers[i] || lanes || duels || pitStop.wantsIn(player.pit, track, player.racer.along, pedals[i].steer) ? 0 : player.autopilot, inPit: player.pit.lane !== null, wetness: emergencies && now ? emergencies.wetness(now, player.racer.along, careful(player), track) : 0, ghost: player.racer.finished !== null,
     pedals: player.racer.finished === null ? pedals[i] : slowDown(player, track),
   })), ...state.traffic.map(rival => ({ car: rival.car, near: rival.racer.index, power: 1, autopilot: 0, wetness: emergencies && now ? emergencies.wetness(now, rival.racer.along, false, track) : 0,
-    pedals: rivalPedals(rival) })), ...state.field.map((driver, i) => ({ car: driver.car, near: driver.racer.index, power: field!.power(driver) * pitStop.power(driver.pit), autopilot: 0, inPit: driver.pit.lane !== null,
-    pedals: field!.pedals(driver, all[players.length + i], all, players.map(({ racer }) => racer.along), track, road, dt) })), ...state.rivals.map(rival => ({ car: rival.car, near: rival.racer.index, power: toys!.power(rival), autopilot: 0,
+    pedals: rivalPedals(rival) })), ...state.field.map((driver, i) => ({ car: driver.car, near: driver.racer.index, power: field!.power(driver) * pitStop.power(driver.pit), autopilot: 0, inPit: driver.pit.lane !== null, ghost: driver.racer.finished !== null,
+    pedals: driver.racer.finished !== null ? slowDown(driver, track) : field!.pedals(driver, all[players.length + i], racing, players.map(({ racer }) => racer.along), track, road, dt) })), ...state.rivals.map(rival => ({ car: rival.car, near: rival.racer.index, power: toys!.power(rival), autopilot: 0, ghost: rival.racer.finished !== null,
     pedals: toys!.pedals(rival, everyone, players.map(({ racer }) => racer.along), state.items, track, dt) }))], track, state.conditions, state.seconds, dt)
   traffic.update(state.traffic, rivalWrecks, everyone, track, state.conditions.road, state.seconds, dt)
   field?.update(state.field, fieldWrecks, everyone, track, laps, state.seconds, dt)
@@ -227,6 +229,7 @@ export function step(state: State, track: map.Track, dt: number) {
     else if (ready === 'repair') damage.repair(player.car)
     else if (ready === 'service') { damage.repair(player.car); player.car.wear = 0 }
     else if (ready) player.car.tire = ready
+    if (duels && player.pit.lane?.step === 'standing') damage.repair(player.car) // The crew also brings a new wing
     if (wrecks[i] && player.car.wrecked === 0) { putBack(player, seen[i]); damage.renew(player.car) }
     if (!player.pit.lane) rescue(player, seen[i], pedals[i], dt)
   })
@@ -251,8 +254,9 @@ function qualify(state: State, session: games.Qualifying, track: map.Track, dt: 
   const pedals = players.map((player, i) => player.racer.finished !== null || !driving ? slowDown(player, track)
     : computers[i] ? computerDriver.drive(computers[i], player, [], 0, null, track, road, state.seconds, dt) : controls.pedals(state.controls, i))
   const duels = games.DUELS[state.series], straight = (racer: race.Racer) => [0, 60, 120].every(meters => Math.abs(track.bend[(racer.index + Math.round(meters / track.step)) % track.count]) < 0.004)
-  if (duels) players.forEach(({ duel, racer }, i) => duels.use(duel, computers[i] ? !duel.boosting && racer.along > 0 && straight(racer) : controls.itemTapped(state.controls, i), dt))
-  drivingPhysics.step(players.map(({ car, racer, duel, autopilot }, i) => ({ car, near: racer.index, power: duels?.power(duel) ?? 1, autopilot: computers[i] ? 0 : autopilot, ghost: true, pedals: pedals[i] })), track, state.conditions, state.seconds, dt)
+  if (duels && driving) players.forEach(({ duel, racer }, i) => duels.use(duel, computers[i] ? !duel.boosting && racer.along > 0 && straight(racer) : controls.itemTapped(state.controls, i), dt))
+  // One by one, so nobody gets a slipstream from a car that they cannot see
+  players.forEach(({ car, racer, duel, autopilot }, i) => drivingPhysics.step([{ car, near: racer.index, power: duels?.power(duel) ?? 1, autopilot: computers[i] ? 0 : autopilot, ghost: true, pedals: pedals[i] }], track, state.conditions, state.seconds, dt))
   players.forEach((player, i) => {
     const { car, racer } = player
     if (!computers[i]) controls.feelHit(state.controls, i, bumps[i], car.bump)
@@ -284,7 +288,7 @@ function useItems(state: State, track: map.Track, everyone: cars.Car[], dt: numb
 }
 
 // After the finish the car follows the road by itself and stops.
-function slowDown({ car, racer }: Player, track: map.Track): cars.Pedals {
+function slowDown({ car, racer }: Pick<Player, 'car' | 'racer'>, track: map.Track): cars.Pedals {
   if (car.speed < 1) return NOTHING
   return { gas: 0, brake: 0.022, steer: help.steerTo(car, map.placeAt(track, racer.along + 8 + car.speed * 0.4)) }
 }

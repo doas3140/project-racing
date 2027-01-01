@@ -27,11 +27,11 @@ export function createResults() {
     const now = JSON.stringify([name, players.map(p => [p.driver, p.racer.laps]), cup, innerWidth, innerHeight])
     if (now === shown) return
     shown = now
-    const [first, second] = race.order(players.map(p => p.racer)), winner = players[first], fastest = Math.min(...players.map(p => race.bestLap(p.racer) ?? Infinity))
+    const [first, second] = race.order(players.map(p => p.racer)), winner = players[first], bests = everyRacer(state).map(racer => race.bestLap(racer) ?? Infinity), fastest = Math.min(...bests), by = bests.indexOf(fastest)
     const everybody = race.order(everyRacer(state)), places = players.map((_, i) => everybody.indexOf(i) + 1), count = everybody.length
-    const gap = winner.racer.finished !== null && players[second].racer.finished !== null ? players[second].racer.finished! - winner.racer.finished : null
+    const gap = places[first] === 1 && places[second] === 2 && winner.racer.finished !== null && players[second].racer.finished !== null ? players[second].racer.finished! - winner.racer.finished : null
     root.querySelector('h2')!.textContent = podium.top(state).final ? drivers.NAMES[players[podium.top(state).player].driver] + ' is the champion!' : places[first] > 1 ? drivers.NAMES[winner.driver] + ' is number ' + places[first] + ' of ' + count + '!' : drivers.NAMES[winner.driver] + ' wins!'
-    root.querySelector('p')!.textContent = (gap === null ? '' : 'By ' + gap.toFixed(2) + ' seconds. ') + (Number.isFinite(fastest) ? 'Fastest ' + word.toLowerCase() + ': ' + drivers.NAMES[players.find(p => race.bestLap(p.racer) === fastest)!.driver] + ', ' + race.showTime(fastest) : '')
+    root.querySelector('p')!.textContent = (gap === null ? '' : 'By ' + gap.toFixed(2) + ' seconds. ') + (Number.isFinite(fastest) ? 'Fastest ' + word.toLowerCase() + ': ' + (players[by] ? drivers.NAMES[players[by].driver] : 'car ' + (by - players.length + 1)) + ', ' + race.showTime(fastest) : '')
     const way = buttons.onward(state)
     for (const button of onward) button.hidden = button.dataset.press !== way
     const stages = games.STAGES[name], racers = players.map(p => p.racer)
