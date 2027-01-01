@@ -24,7 +24,9 @@ const SLOW = 15
 /** How wet the road is under a burst pipe, also for somebody who is careful. */
 const WET = 75, WET_CAREFUL = 20
 /** How much of their speed the packs keep while the pace car leads. */
-const BEHIND_PACE_CAR = 0.56
+const BEHIND_PACE_CAR = 0.68
+/** Slower than this, in meters per second, a car has a problem, and everybody may drive around it. */
+const CRAWLS = 8
 const CORNER = 0.004, CARS_AWAY = 45, SEES = 180, ROOM = 2.6
 
 export const create = (): Emergencies => ({ wait: FIRST_SECONDS, seconds: 0, now: null, stages: ['far', 'far'], paceCar: null })
@@ -94,11 +96,13 @@ export const roadAhead = (emergency: Emergency, along: number, careful: boolean,
 
 type Entry = { car: Car, racer: Racer, pit?: pitStop.PitStop }
 
-/** Behind the pace car, nobody may drive as fast as they want. */
-export function obey({ paceCar }: Emergencies, pedals: Pedals, { car, racer }: Entry, other: Entry): Pedals {
-  if (!paceCar || racer.finished !== null) return pedals
-  const inFront = other.racer.along > racer.along && other.car.wrecked === 0 && !other.pit?.lane && other.racer.finished === null
-  return pace.obey(paceCar, pedals, { along: racer.along, speed: car.speed }, inFront ? { along: other.racer.along, speed: other.car.speed } : null)
+/** Behind the pace car, nobody may drive as fast as they want, or pass another car. others: everybody this car must stay behind. */
+export function obey({ paceCar }: Emergencies, pedals: Pedals, { car, racer }: Entry, others: Entry[], track: map.Track): Pedals {
+  if (!paceCar || paceCar.green !== null || racer.finished !== null) return pedals
+  // Who is in front on the road counts, also when that car is a lap behind
+  const meters = (along: number) => (((along - racer.along) % track.length) + track.length) % track.length
+  const driving = others.filter(other => other.car !== car && other.car.wrecked === 0 && other.car.spinning === 0 && other.car.speed > CRAWLS && !other.pit?.lane && other.racer.finished === null)
+  return pace.obey(pedals, car.speed, [{ meters: meters(paceCar.along), speed: paceCar.speed, paceCar: true }, ...driving.map(other => ({ meters: meters(other.racer.along), speed: other.car.speed }))])
 }
 
 // Next to the pits, a player who wants to go in or out has enough to do.

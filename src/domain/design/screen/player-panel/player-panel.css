@@ -27,3 +27,4 @@
 .options :is([data-tire=push], [data-tire=careful]) i { border-width: .2em; background: var(--tire); }
 .tire[data-wear=true] i { border-width: .2em; background: radial-gradient(circle, var(--navy) 34%, #0000 37%), conic-gradient(var(--tire) var(--life), #8d8672 0); }
 .plan { position: absolute; right: 1.4em; bottom: 5.6em; display: flex; align-items: center; gap: .5em; background: var(--cream); color: var(--navy); border: .24em solid var(--navy); border-radius: 2em; padding: .3em 1em .3em .4em; } .plan[hidden] { display: none; } .plan span { font-size: 1.3em; } .plan i { width: 1.4em; aspect-ratio: 1; border-radius: 50%; border: .2em solid var(--navy); background: var(--tire); }
+.player-panel .notice[data-low=true] { top: 36%; }

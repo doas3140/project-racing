@@ -100,3 +100,32 @@ test('after an accident the pace car brings everybody together, and then the rac
   assert.ok(led > 9 && least > 5 && slowest < 40 && chose && together < 150)
   assert.equal(state.players[0].pit.plan, null)
 })
+
+test('behind the pace car nobody can pass another car, not even with full gas', () => {
+  const passes: string[] = [], apart = (from: number, to: number) => { const meters = (((to - from) % track.length) + track.length) % track.length; return meters > track.length / 2 ? meters - track.length : meters }
+  let led = 0
+  for (let run = 0; run < 8; run++) {
+    const state = game.create(track, 'nascar'), { held } = state.controls; game.start(state, track); state.phase = 'race'; state.emergencies.wait = Infinity
+    held.KeyW = held.ArrowUp = true
+    for (let i = 0; i < 120 * (8 + run * 3); i++) game.step(state, track, game.STEP)
+    state.emergencies.now = emergencies.make('accident', (state.players[0].racer.along - 30) % track.length, 1, track); state.emergencies.stages = ['passed', 'passed']
+    const inFront = new Map<string, boolean>()
+    for (let i = 0; i < 120 * 25; i++) {
+      if (i > 120 * 4) held.ArrowUp = i % 400 < 200                          // One of them stops and goes
+      game.step(state, track, game.STEP)
+      const { paceCar } = state.emergencies
+      if (!paceCar || paceCar.green !== null) { inFront.clear(); continue }
+      led++
+      const others = [...state.traffic, ...state.players].filter(({ car }) => car.wrecked === 0 && car.spinning === 0 && car.speed > 8)
+      state.players.forEach((player, p) => [{ along: paceCar.along }, ...[...state.players, ...state.traffic].map(other => others.includes(other) ? other.racer : null)].forEach((other, k) => {
+        const key = p + ':' + k, meters = other && !player.pit.lane ? apart(player.racer.along, other.along) : 99
+        if (Math.abs(meters) > 60) inFront.delete(key)
+        else if (meters > 3) inFront.set(key, true)
+        else if (meters < -3 && inFront.get(key)) { passes.push('run ' + run + ': player ' + (p + 1) + ' passed ' + k); inFront.set(key, false) }
+      }))
+    }
+  }
+  console.log('seconds behind the pace car', Math.round(led / 120), 'forbidden passes', passes.length)
+  assert.ok(led > 120 * 40)
+  assert.deepEqual(passes, [])
+})

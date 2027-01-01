@@ -28,11 +28,11 @@ export function update(car: PaceCar, alongs: number[], dt: number) {
   return (car.green ?? 0) > RESTART_SECONDS
 }
 
-/** Nobody may pass behind the pace car. front: how far and how fast the next player in front is, or null for the leader. */
-export function obey(car: PaceCar, pedals: Pedals, me: { along: number, speed: number }, front: { along: number, speed: number } | null): Pedals {
-  if (car.green !== null) return pedals
-  const behind = (next: { along: number, speed: number }, gap: number) => next.speed + (next.along - me.along - gap) * 0.5
-  const most = math.clamp(Math.min(behind(car, GAP), front ? behind(front, GAP_BETWEEN) : Infinity), SPEED * 0.5, CATCH_UP)
-  if (me.speed > most + 1) return { ...pedals, gas: 0, brake: Math.max(pedals.brake, math.clamp((me.speed - most) / 12, 0.05, 0.7)) }
-  return me.speed > most - 1 ? { ...pedals, gas: Math.min(pedals.gas, 0.3) } : pedals
+/** Nobody may pass anybody behind the pace car, and nobody can block the others by stopping.
+ * inFront: how many meters further and how fast every car in front is, and whether it is the pace car. */
+export function obey(pedals: Pedals, speed: number, inFront: { meters: number, speed: number, paceCar?: boolean }[]): Pedals {
+  const most = math.clamp(Math.min(...inFront.map(car => car.speed + (car.meters - (car.paceCar ? GAP : GAP_BETWEEN)) * 0.5)), 0, CATCH_UP)
+  if (speed > most + 1) return { ...pedals, gas: 0, brake: Math.max(pedals.brake, math.clamp((speed - most) / 12, 0.05, 0.7)) }
+  if (speed < Math.min(most, SPEED) - 3) return { ...pedals, gas: Math.max(pedals.gas, 0.7), brake: 0 }
+  return speed > most - 1 ? { ...pedals, gas: Math.min(pedals.gas, 0.3) } : pedals
 }

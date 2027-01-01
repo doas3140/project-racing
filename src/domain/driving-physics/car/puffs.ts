@@ -68,6 +68,7 @@ export function createPuffs() {
       if (hot ? chance(40) : car.damage > 0.35 && chance(car.damage * 26)) rise(car, car.damage > 0.65 ? DARK : GRAY, 0.12 + car.damage * 0.14, 2.8)
       if (car.wrecked > 0) continue
       if (car.air > 0.1) continue
+      if (car.wear >= 1 && speed > 3 && chance(45)) add(car, DARK, 0.24, 1.6)                        // A burst tire
       if (car.kind === 'truck') { if (speed > 5 && chance(30 + speed)) add(car, SAND, 0.34 + speed * 0.004, 2) }
       else if (car.onGrass && speed > 3) { if (chance(45)) add(car, snow > 40 ? SNOW : DIRT, 0.26, 1.6) }
       else {

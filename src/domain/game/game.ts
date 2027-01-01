@@ -144,7 +144,10 @@ export function step(state: State, track: map.Track, dt: number) {
     ? computerDriver.drive(computers[i], player, everyone.filter(car => car !== player.car), players[1 - i].racer.along - player.racer.along, player.pocket.holding ? null : items.nextBox(state.items, track, player.racer.along, computers[i].lane), seen[i], emergencies && now ? emergencies.roadAhead(now, player.racer.along, careful(player), road, track) : road, state.seconds, dt, wear?.computerStops(player.car, computers[i].luck, metersLeft(player), track))
     : controls.pedals(state.controls, i))
   const pedals = wishes.map((wish, i) => {
-    const player = players[i], allowed = emergencies ? emergencies.obey(state.emergencies, wish, player, players[1 - i]) : wish
+    const player = players[i], burst = !!wear?.isBurst(player.car)
+    // With a burst tire there is only one way: slowly, and right into the pits
+    const able = burst ? wear!.limp({ ...wish, steer: lanes && !computers[i] && player.pit.near ? 1 : wish.steer }, player.car) : wish
+    const allowed = emergencies ? emergencies.obey(state.emergencies, able, player, [...players, ...state.traffic], track) : able
     if (!lanes || computers[i]) return allowed
     if (player.car.wrecked > 0 || player.pit.lane) { lanes.letGo(player.steering); return allowed }
     return lanes.drive(player.steering, player.car, player.racer, allowed, track, roadFor(player), pitStop.wantsIn(player.pit, track, player.racer.along, allowed.steer), dt)
@@ -157,11 +160,15 @@ export function step(state: State, track: map.Track, dt: number) {
     pitStop.drive(pit, track, car, i, !wear, dt)
     if (!pit.lane && car.wrecked === 0) wear?.update(car, track, dt)
   })
+  const rivalPedals = (rival: traffic.Rival) => {
+    const wish = traffic.pedals(rival, everyone, track, road, emergencies ? emergencies.route(state.emergencies, rival.racer.along, rival.lane, track) : undefined)
+    return emergencies ? emergencies.obey(state.emergencies, wish, rival, players, track) : wish
+  }
   drivingPhysics.step([...players.map((player, i) => ({
     car: player.car, near: player.racer.index, power: pitStop.power(player.pit) * items.power(player.pocket) * (lanes?.power(player.steering) ?? 1), autopilot: computers[i] || lanes || pitStop.wantsIn(player.pit, track, player.racer.along, pedals[i].steer) ? 0 : player.autopilot, inPit: player.pit.lane !== null, wetness: emergencies && now ? emergencies.wetness(now, player.racer.along, careful(player), track) : 0, ghost: player.racer.finished !== null,
     pedals: player.racer.finished === null ? pedals[i] : slowDown(player, track),
   })), ...state.traffic.map(rival => ({ car: rival.car, near: rival.racer.index, power: 1, autopilot: 0, wetness: emergencies && now ? emergencies.wetness(now, rival.racer.along, false, track) : 0,
-    pedals: traffic.pedals(rival, everyone, track, road, emergencies ? emergencies.route(state.emergencies, rival.racer.along, rival.lane, track) : undefined) }))], track, state.conditions, state.seconds, dt)
+    pedals: rivalPedals(rival) }))], track, state.conditions, state.seconds, dt)
   traffic.update(state.traffic, rivalWrecks, everyone, track, state.conditions.road, state.seconds, dt)
   useItems(state, track, everyone, dt)
   emergencies?.update(state.emergencies, players, state.traffic, track, Math.min(...players.map(metersLeft)), dt)

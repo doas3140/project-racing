@@ -15,7 +15,7 @@ export function createTurnGauge(track: map.Track, player: number) {
   const text = (element: Element, value: string) => { if (element.textContent !== value) element.textContent = value }
   function update(state: State) {
     const lanes = games.LANE_STEERING[state.series], emergencies = games.EMERGENCIES[state.series], { car, racer, pit, steering } = state.players[player], { now } = state.emergencies
-    root.hidden = !lanes || !!state.computers[player] || !!pit.lane || racer.finished !== null
+    root.hidden = !lanes || !!state.computers[player] || !!pit.lane || racer.finished !== null || !!games.TIRE_WEAR[state.series]?.isBurst(car)
     if (!lanes || root.hidden) return
     // Before water on the road, the perfect speed is already lower
     const road = emergencies && now ? emergencies.roadAhead(now, racer.along, pit.plan === 'careful', state.conditions.road, track) : state.conditions.road

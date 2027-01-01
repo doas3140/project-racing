@@ -45,7 +45,8 @@ export function drive(driver: ComputerDriver, { car, racer, pit }: Player, other
     driver.lane = math.approach(driver.lane, freeLane(driver.lane, 0, way.halfWidth - 2, ahead), CHANGE_LANE * dt)
     return { gas: speed < CAREFUL ? 1 : 0, brake: 0, steer: help.steerTo(car, map.placeOnShortcut(way, at.along + 8 + speed * 0.3, driver.lane)) }
   }
-  const goal = wantsPit({ car, racer, pit }, track, road, wantsStop) ? track.halfWidth + 2.5 : freeLane(driver.lane, box ?? (driver.luck - 0.5) * 3, track.halfWidth - 2.5, inTheWay(car, racer, others, track))
+  // It goes to the right side early, so it does not miss the pits
+  const goal = wantsPit({ car, racer, pit }, track, road, wantsStop) ? track.halfWidth + 2.5 : freeLane(driver.lane, wantsStop && pit.near ? track.halfWidth - 2.5 : box ?? (driver.luck - 0.5) * 3, track.halfWidth - 2.5, inTheWay(car, racer, others, track))
   driver.lane = math.approach(driver.lane, goal, CHANGE_LANE * dt)
   const steer = help.steerTo(car, map.placeAt(track, racer.along + 7 + speed * 0.32, driver.lane))
   return { gas: speed < wanted ? 1 : 0, brake: speed > wanted + 1.5 ? math.clamp((speed - wanted) / 12, 0.1, 1) : 0, steer }

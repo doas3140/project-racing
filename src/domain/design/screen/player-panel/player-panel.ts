@@ -54,8 +54,9 @@ export function createPlayerPanel(player: number) {
     text(speed, String(Math.round(Math.abs(car.speed) * 3.6)))
     text(tireName, (car.kind === 'truck' ? 'Sand tires' : NAMES[car.tire]) + (car.fogLights ? ' + lights' : '')); tire.style.setProperty('--tire', tires.TIRE_COLORS[car.tire])
     const wear = games.TIRE_WEAR[state.series], lapsLeft = wear ? wear.lapsLeft(car) : 0, old = !!wear?.almostGone(car) && !pit.lane && racer.finished === null && racer.laps.length + 1 < laps
+    const burst = !!wear?.isBurst(car) && racer.finished === null
     tire.dataset.wear = String(!!wear)
-    if (wear) { text(tireName, lapsLeft > 0 ? 'Tires: ' + lapsLeft.toFixed(1) + ' laps' : 'Tires are worn out'); tire.style.setProperty('--life', Math.round(Math.max(0, 1 - car.wear) * 100) + '%'); tire.style.setProperty('--tire', car.wear > 0.78 ? '#e02a1c' : car.wear > 0.5 ? '#ffb400' : '#2fae5b') }
+    if (wear) { text(tireName, lapsLeft > 0 ? 'Tires: ' + lapsLeft.toFixed(1) + ' laps' : 'Tire burst!'); tire.style.setProperty('--life', Math.round(Math.max(0, 1 - car.wear) * 100) + '%'); tire.style.setProperty('--tire', car.wear > 0.78 ? '#e02a1c' : car.wear > 0.5 ? '#ffb400' : '#2fae5b') }
     plan.hidden = !pit.plan
     if (pit.plan) { text(planName, TITLES[pit.plan]); plan.style.setProperty('--tire', COLORS[pit.plan]) }
     damage.hidden = car.damage === 0; damage.style.setProperty('--share', Math.round(car.damage * 100) + '%'); damage.dataset.bad = String(car.damage > 0.65)
@@ -67,8 +68,9 @@ export function createPlayerPanel(player: number) {
     big.dataset.size = racer.finished !== null ? 'small' : ''
     if (state.phase === 'countdown') big.style.scale = String(1 + 0.35 * (state.countdown - Math.floor(state.countdown)))
     else big.style.scale = '1'
-    text(notice, state.controls.lost === player ? 'Controller lost. Use the keyboard, or press a button on it.' : car.wrecked > 0 ? 'Boom! Back in ' + Math.ceil(car.wrecked) : car.burning > 0 ? 'Your car is on fire!' : pit.changing > 0 ? (pit.next === 'lights' ? 'Adding lights…' : pit.next === 'repair' ? 'Repairing…' : pit.next === 'service' ? 'New tires and repair…' : 'Changing tires…') + (pit.lane ? ' ' + Math.ceil(pit.changing) : '') : pit.lane?.step === 'in' ? 'To the pit stop…' : car.spinning > 0 ? 'Crash!' : state.players[player].pocket.parachute > 0 ? 'Parachute! It slows you down' : car.cheer > 0 ? 'Nice hit!' : racer.wrongWay > 1 ? 'Wrong way!' : pit.near ? 'Pit stop: keep right' : old ? 'Old tires! Pit stop before the start line' : car.slipstream > 0.45 ? 'Slipstream!' : '')
-    notice.dataset.small = String(notice.textContent === 'Slipstream!' || notice.textContent!.startsWith('Old tires'))
+    text(notice, state.controls.lost === player ? 'Controller lost. Use the keyboard, or press a button on it.' : car.wrecked > 0 ? 'Boom! Back in ' + Math.ceil(car.wrecked) : car.burning > 0 ? 'Your car is on fire!' : pit.changing > 0 ? (pit.next === 'lights' ? 'Adding lights…' : pit.next === 'repair' ? 'Repairing…' : pit.next === 'service' ? 'New tires and repair…' : 'Changing tires…') + (pit.lane ? ' ' + Math.ceil(pit.changing) : '') : pit.lane?.step === 'in' ? 'To the pit stop…' : car.spinning > 0 ? 'Crash!' : state.players[player].pocket.parachute > 0 ? 'Parachute! It slows you down' : burst ? 'Tire burst! Slowly to the pits' : car.cheer > 0 ? 'Nice hit!' : racer.wrongWay > 1 ? 'Wrong way!' : pit.near ? 'Pit stop: keep right' : old ? 'Tires burst soon! Go to the pits' : car.slipstream > 0.45 ? 'Slipstream!' : '')
+    notice.dataset.small = String(notice.textContent === 'Slipstream!' || notice.textContent!.startsWith('Tires burst'))
+    notice.dataset.low = String(notice.textContent!.startsWith('Tires burst'))
     choice.dataset.open = String(pit.choosing > 0)
     if (pit.choosing > 0) {
       const keys = state.controls.seats[player] === null ? KEY_NAMES[player] : BUTTON_NAMES
