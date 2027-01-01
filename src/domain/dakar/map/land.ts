@@ -43,13 +43,13 @@ function sand(track: map.Track, material: THREE.Material) {
 }
 
 /** Sand hills, flags that show the way, and a gate at the start, at every checkpoint and at the finish. */
-export const createLand: map.CreateLand = (track, nature) => {
+export const createLand: map.CreateLand = track => {
   const root = new THREE.Group(), group: Batches = batches(root, track.length)
   group.matte.side = THREE.DoubleSide
   root.add(sand(track, group.matte))
   props.flags(track, group)
   props.gates(track, root)
   props.obstacles(track, root, group)
-  props.nature(track, group, nature)
+  props.nature(track, group)
   return { root, update() {} }
 }

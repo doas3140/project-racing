@@ -5,6 +5,7 @@ import * as drivingPhysics from '../../../driving-physics/api.ts'
 import * as conditions from '../../../conditions/api.ts'
 import * as map from '../../../map/api.ts'
 import * as desert from '../api.ts'
+import { scenery } from '../scenery.ts'
 import * as map3 from './api.ts'
 
 const track = map3.create(), weather = conditions.create('desert')
@@ -29,6 +30,22 @@ test('a rock stops and breaks a truck, and there is always room to pass', () => 
   const car = drive(at, 35, 0.6)
   assert.ok(car.damage > 0.1)
   for (const { radius, offset, shortcut } of track.rocks!) { const half = shortcut === null ? track.halfWidth : track.shortcuts![shortcut].halfWidth; assert.ok(half + Math.abs(offset) - radius > 5, 'room ' + (half + Math.abs(offset) - radius)) }
+})
+
+test('a truck cannot drive through anything beside the way', () => {
+  const { rocks, palms, camels, tents } = scenery(track), stopped = ({ x, z }: { x: number, z: number }) => {
+    let nearest = Infinity
+    const car = drive({ x: x - 12, z, heading: Math.PI / 2 }, 30, 0.8, now => { nearest = Math.min(nearest, Math.hypot(now.x - x, now.z - z)) })
+    return car.damage > 0.1 && nearest > 1
+  }
+  // Some stand so close together that another one is hit first, or behind a hill that the truck jumps from
+  for (const [name, spots] of Object.entries({ big: rocks.filter(({ scale }) => scale[0] > 1.8), palms, camels, tents })) {
+    const share = spots.filter(stopped).length / spots.length
+    console.log(name, spots.length, 'stop a truck:', Math.round(share * 100) + '%')
+    assert.ok(share > 0.85, name)
+  }
+  const inTheWay = track.solids!.filter(({ x, z, radius }) => Math.abs(map.locate(track, x, z, -1).offset) - radius < track.halfWidth)
+  assert.equal(inTheWay.length, 0)
 })
 
 test('shortcuts are really shorter', () => {

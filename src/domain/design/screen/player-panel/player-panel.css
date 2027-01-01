@@ -24,3 +24,4 @@
 .item kbd { position: absolute; left: 50%; bottom: -1em; translate: -50% 0; font: 700 1.15em/1.45 var(--font); background: #1c7c3a; color: #fff; border-radius: .6em; padding: 0 .6em; } .item kbd:empty { display: none; }
 
 .player-panel[data-whole=true] { width: 100%; } .player-panel[data-whole=true] .choice { width: 52em; }
+.options :is([data-tire=push], [data-tire=careful]) i { border-width: .2em; background: var(--tire); }

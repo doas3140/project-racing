@@ -6,7 +6,7 @@ The moment at the end of each lap when a player chooses how to change their car.
 
 ## Choices so far
 
-Every [race](../../games/games.md) has its own choices. In the desert they are repair and lights.
+Every [race](../../games/games.md) has its own choices. In the desert they are repair and lights. In NASCAR you choose before an [emergency](../../nascar/emergencies/emergencies.md), not after a lap.
 
 - [Tires](../../driving-physics/car/tires/tires.md): different types to pick from
 - [Aerodynamics](../../driving-physics/car/aerodynamics/aerodynamics.md): spoiler and similar parts

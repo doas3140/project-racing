@@ -5,8 +5,8 @@ Three racing games in one, for one or two players on the same screen: a penguin 
 | Game | What it is about |
 | --- | --- |
 | **Formula** | Precision and strategy: tires and a real pit lane |
-| **NASCAR** | The pack and contact: computer cars, slipstream, pile-ups and boxes with parachutes on an oval |
-| **Dakar** | Survival: trucks, sand hills, rocks and sandstorms from A to B |
+| **NASCAR** | The pack and contact: computer cars, emergencies, a pace car and boxes with parachutes on an oval |
+| **Dakar** | Navigation and survival: a compass, trucks, sand hills, rocks and sandstorms from A to B |
 
 ## Start
 

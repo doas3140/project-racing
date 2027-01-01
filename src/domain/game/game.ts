@@ -14,7 +14,7 @@ import * as computerDriver from '../race/computer-driver/api.ts'
 import * as games from '../games/api.ts'
 import * as traffic from '../race/traffic/api.ts'
 import * as buttons from './buttons.ts'
-import { createPlayer, createTraffic, type Player, type State } from './state.ts'
+import { createEmergencies, createPlayer, createTraffic, type Player, type State } from './state.ts'
 
 /** The game always moves in steps of this many seconds, so it plays the same on every screen. */
 export const STEP = 1 / 120
@@ -29,6 +29,7 @@ function lineUp(state: State, track: map.Track) {
   state.items = items.create()
   state.computers = state.players.map((_, i) => state.watch || (state.controls.alone && i === 1) ? computerDriver.create() : null)
   state.traffic = createTraffic(track, state.series)
+  state.emergencies = createEmergencies()
   state.conditions = conditions.create(games.SERIES[state.series].climate)
   state.seconds = 0; state.leftover = 0; state.paused = false
 }
@@ -133,9 +134,14 @@ export function step(state: State, track: map.Track, dt: number) {
   state.seconds += dt
   conditions.update(state.conditions, someoneOnLap2, dt)
   const everyone = [...players.map(player => player.car), ...state.traffic.map(rival => rival.car)], rivalWrecks = state.traffic.map(rival => rival.car.wrecked > 0)
-  const pedals = players.map((player, i) => computers[i]
-    ? computerDriver.drive(computers[i], player, everyone.filter(car => car !== player.car), players[1 - i].racer.along - player.racer.along, player.pocket.holding ? null : items.nextBox(state.items, track, player.racer.along, computers[i].lane), track, state.conditions.road, state.seconds, dt)
+  const emergencies = games.EMERGENCIES[state.series], { now } = state.emergencies, { road } = state.conditions
+  // For the computer, an emergency is like rocks on the road
+  const seen = players.map(({ racer }) => emergencies && now ? { ...track, rocks: emergencies.obstacles(now, racer.along, track) } : track)
+  const careful = (player: Player) => player.pit.plan === 'careful'
+  const wishes = players.map((player, i) => computers[i]
+    ? computerDriver.drive(computers[i], player, everyone.filter(car => car !== player.car), players[1 - i].racer.along - player.racer.along, player.pocket.holding ? null : items.nextBox(state.items, track, player.racer.along, computers[i].lane), seen[i], emergencies && now ? emergencies.roadAhead(now, player.racer.along, careful(player), road, track) : road, state.seconds, dt)
     : controls.pedals(state.controls, i))
+  const pedals = wishes.map((wish, i) => emergencies ? emergencies.obey(state.emergencies, wish, players[i], players[1 - i]) : wish)
   const bumps = players.map(player => player.car.bump), wrecks = players.map(player => player.car.wrecked > 0)
   players.forEach((player, i) => {
     const { pit, car, racer } = player
@@ -144,25 +150,27 @@ export function step(state: State, track: map.Track, dt: number) {
     pitStop.drive(pit, track, car, i, dt)
   })
   drivingPhysics.step([...players.map((player, i) => ({
-    car: player.car, near: player.racer.index, power: pitStop.power(player.pit) * items.power(player.pocket), autopilot: computers[i] || pitStop.wantsIn(player.pit, track, player.racer.along, pedals[i].steer) ? 0 : player.autopilot, inPit: player.pit.lane !== null, ghost: player.racer.finished !== null,
+    car: player.car, near: player.racer.index, power: pitStop.power(player.pit) * items.power(player.pocket), autopilot: computers[i] || pitStop.wantsIn(player.pit, track, player.racer.along, pedals[i].steer) ? 0 : player.autopilot, inPit: player.pit.lane !== null, wetness: emergencies && now ? emergencies.wetness(now, player.racer.along, careful(player), track) : 0, ghost: player.racer.finished !== null,
     pedals: player.racer.finished === null ? pedals[i] : slowDown(player, track),
-  })), ...state.traffic.map(rival => ({ car: rival.car, near: rival.racer.index, power: 1, autopilot: 0, pedals: traffic.pedals(rival, everyone, track, state.conditions.road) }))], track, state.conditions, state.seconds, dt)
+  })), ...state.traffic.map(rival => ({ car: rival.car, near: rival.racer.index, power: 1, autopilot: 0, wetness: emergencies && now ? emergencies.wetness(now, rival.racer.along, false, track) : 0,
+    pedals: traffic.pedals(rival, everyone, track, road, emergencies ? emergencies.route(state.emergencies, rival.racer.along, rival.lane, track) : undefined) }))], track, state.conditions, state.seconds, dt)
   traffic.update(state.traffic, rivalWrecks, everyone, track, state.conditions.road, state.seconds, dt)
   useItems(state, track, everyone, dt)
+  emergencies?.update(state.emergencies, players, state.traffic, track, track.lap * games.laps(state.series, state.totalLaps) - Math.max(...players.map(({ racer }) => racer.along)), dt)
   players.forEach((player, i) => { if (!computers[i]) controls.feelHit(state.controls, i, bumps[i], player.car.bump) })
 
   players.forEach((player, i) => {
     const newLap = race.follow(player.racer, track, player.car, games.laps(state.series, state.totalLaps), state.seconds, dt)
-    if (newLap && player.racer.finished === null && !track.pitLane) pitStop.open(player.pit)
+    if (newLap && player.racer.finished === null && !track.pitLane && !emergencies) pitStop.open(player.pit)
     const { choices } = games.SERIES[state.series], choice = !computers[i] && player.pit.choosing > 0 ? controls.choice(state.controls, i) : null
-    const wanted = computers[i] ? computerDriver.choose(player, choices, state.conditions.road, state.conditions.weather.fog) : choice === null ? undefined : choices[choice]
+    const wanted = computers[i] ? computerDriver.choose(computers[i], player, choices, state.conditions.road, state.conditions.weather.fog) : choice === null ? undefined : choices[choice]
     if (wanted) pitStop.choose(player.pit, player.car, wanted)
     const ready = pitStop.update(player.pit, dt)
     if (ready === 'lights') player.car.fogLights = true
     else if (ready === 'repair') damage.repair(player.car)
     else if (ready) player.car.tire = ready
-    if (wrecks[i] && player.car.wrecked === 0) { putBack(player, track); damage.renew(player.car) }
-    if (!player.pit.lane) rescue(player, track, pedals[i], dt)
+    if (wrecks[i] && player.car.wrecked === 0) { putBack(player, seen[i]); damage.renew(player.car) }
+    if (!player.pit.lane) rescue(player, seen[i], pedals[i], dt)
   })
   const first = Math.min(...players.map(player => player.racer.finished ?? Infinity))
   const people = players.filter((_, i) => !computers[i]), last = people.length ? Math.max(...people.map(player => player.racer.finished ?? Infinity)) : Infinity

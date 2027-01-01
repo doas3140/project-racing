@@ -16,9 +16,12 @@ export function createMiniMap(track: Track, player: number) {
   const way = 'M' + Array.from({ length: Math.floor(shownPoints / 8) }, (_, i) => show(xs[i * 8], zs[i * 8])).join('L') + (track.finish ? '' : 'Z')
   const side = 5 / scale, sx = -track.dz[0] * side, sz = track.dx[0] * side
   root.innerHTML = '<path class="edge" d="' + way + '"/><path class="way" d="' + way + '"/><path class="line" d="M' + show(xs[0] - sx, zs[0] - sz) + 'L' + show(xs[0] + sx, zs[0] + sz) + '"/>'
-    + '<g></g>' + [1 - player, player].map(who => '<circle r="' + (who === player ? 7 : 5) + '" fill="' + PLAYER_COLORS[who] + '"/>').join('')
-  const [other, own] = root.querySelectorAll<SVGCircleElement>(':scope > circle'), rivals = root.querySelector('g')!
-  function update({ players, traffic }: State) {
+    + '<g></g><g class="warning" visibility="hidden"><path d="M0-11 11 8H-11Z"/><path d="M0-4V2M0 5v.1"/></g>' + [1 - player, player].map(who => '<circle r="' + (who === player ? 7 : 5) + '" fill="' + PLAYER_COLORS[who] + '"/>').join('')
+  const [other, own] = root.querySelectorAll<SVGCircleElement>(':scope > circle'), rivals = root.querySelector('g')!, warning = root.querySelector('.warning')!
+  function update({ players, traffic, emergencies: { now, paceCar } }: State) {
+    const spot = now ? now.along + now.length / 2 : paceCar?.along
+    warning.setAttribute('visibility', spot === undefined ? 'hidden' : 'visible')
+    if (spot !== undefined) { const i = Math.floor(spot / track.step) % track.count; warning.setAttribute('transform', 'translate(' + show(track.x[i], track.z[i]) + ')') }
     if (rivals.childElementCount !== traffic.length) rivals.innerHTML = '<circle class="rival" r="3"/>'.repeat(traffic.length)
     traffic.forEach(({ car }, i) => rivals.children[i].setAttribute('transform', 'translate(' + show(car.x, car.z) + ')'))
     own.setAttribute('transform', 'translate(' + show(players[player].car.x, players[player].car.z) + ')')

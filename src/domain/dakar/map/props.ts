@@ -3,8 +3,9 @@ import * as style from '../../design/art-style/cartoon-kart/api.ts'
 import * as math from '../../math/api.ts'
 import * as map from '../../map/api.ts'
 import { box, colored, join, round, type Batches, type Copy } from '../../map/scenery-parts.ts'
-import { distance, END, height, way } from './dunes.ts'
+import { height } from './dunes.ts'
 import { RAMP, ramps } from './obstacles.ts'
+import { GATE_POST, scenery, signSpot } from './scenery.ts'
 
 /** Flags on both sides show the way. Left is red and right is blue. */
 export function flags(track: map.Track, batches: Batches) {
@@ -20,7 +21,7 @@ export function flags(track: map.Track, batches: Batches) {
 
 /** A gate across the way, from the start to the finish. */
 export function gates(track: map.Track, root: THREE.Group) {
-  const red = style.paint('#e02a1c', 0.5), cream = style.paint(style.COLORS.cream, 0.6), yellow = style.paint(style.COLORS.yellow, 0.5), dark = style.paint(style.COLORS.dark, 0.6), half = track.halfWidth + 2
+  const red = style.paint('#e02a1c', 0.5), cream = style.paint(style.COLORS.cream, 0.6), yellow = style.paint(style.COLORS.yellow, 0.5), dark = style.paint(style.COLORS.dark, 0.6), half = track.halfWidth + GATE_POST
   for (let part = 0; part * track.lap <= track.finish! + 1; part++) {
     const end = part === 0 || (part + 1) * track.lap > track.finish! + 1, at = map.placeAt(track, part * track.lap), gate = new THREE.Group()
     const add = (size: [number, number, number], spot: [number, number, number], material: THREE.Material) => { const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material); mesh.position.set(...spot); mesh.castShadow = true; gate.add(mesh) }
@@ -85,7 +86,7 @@ export function obstacles(track: map.Track, root: THREE.Group, batches: Batches)
   batches.add('Shortcut flags', colored(new THREE.BoxGeometry(0.06, 0.75, 1.15).translate(0, 2.3, -0.62), '#ffffff'), spots, 24, true)
   for (const short of track.shortcuts!) {
     // A big arrow next to the way shows where it begins
-    const at = map.placeOnShortcut(short, 42, short.halfWidth + 3), sign = new THREE.Group(), board = new THREE.Shape([[-1.7, -0.45], [0.5, -0.45], [0.5, -1.1], [2, 0], [0.5, 1.1], [0.5, 0.45], [-1.7, 0.45]].map(([x, y]) => new THREE.Vector2(x, y)))
+    const at = signSpot(short, track.halfWidth), sign = new THREE.Group(), board = new THREE.Shape([[-1.7, -0.45], [0.5, -0.45], [0.5, -1.1], [2, 0], [0.5, 1.1], [0.5, 0.45], [-1.7, 0.45]].map(([x, y]) => new THREE.Vector2(x, y)))
     const arrow = new THREE.Mesh(new THREE.ExtrudeGeometry(board, { depth: 0.16, bevelEnabled: false }), style.paint('#ffc31f', 0.5))
     arrow.rotation.z = Math.PI / 2; arrow.position.set(0, 3.5, -0.2); arrow.castShadow = true
     sign.add(arrow, style.block([0.24, 3.4, 0.24], [0, 1.2, 0], dark, 0.04))
@@ -95,24 +96,11 @@ export function obstacles(track: map.Track, root: THREE.Group, batches: Batches)
   }
 }
 
-/** Rocks, palms, camels and a camp at both ends. share: how many, from 0 to 1. */
-export function nature(track: map.Track, batches: Batches, share: number) {
-  const scattered = (count: number, seed: number, near: number, far: number, big: [number, number]): Copy[] => Array.from({ length: Math.round(count) }, (_, i) => {
-    const x = -60 + math.scatter(i, seed) * (END + 200), side = math.scatter(i, seed + 1) < 0.5 ? -1 : 1, size = math.mix(...big, math.scatter(i, seed + 2))
-    const z = way(x) + side * (near + (far - near) * math.scatter(i, seed + 3) ** 2) * 1.2
-    return { x, z, y: height(x, z) - 0.1 * size, along: Math.max(0, x), angle: math.scatter(i, seed + 4) * 6.28, scale: [size, size * (0.8 + 0.4 * math.scatter(i, seed + 5)), size] as [number, number, number] }
-  }).filter(({ x, z }) => distance(x, z) > near && track.shortcuts!.every(short => { const at = map.onShortcut(short, { x, z }); return at.along < -5 || at.along > short.length + 5 || Math.abs(at.offset) > short.halfWidth + 5 }))
-  const tints = ['#b7764a', '#cf9560', '#9c6547'].map(c => new THREE.Color(c))
-  batches.add('Rocks', rock(), scattered(420 * (0.3 + 0.7 * share), 10, 17, 130, [0.5, 3.4]).map((r, i) => ({ ...r, tint: tints[i % 3] })), 16, true)
-  // Palms grow in small groups
-  batches.add('Palms', palm(), scattered(44, 20, 24, 90, [0.9, 1.3]).flatMap(at => [0, 1, 2, 3].slice(0, share > 0.5 ? 4 : 2).map(k => {
-    const x = at.x + Math.cos(k * 2.1) * k * 2.6, z = at.z + Math.sin(k * 2.1) * k * 2.6
-    return { ...at, x, z, y: height(x, z), angle: at.angle + k * 1.9 }
-  })), 14, true)
-  batches.add('Camels', camel(), scattered(46, 30, 20, 60, [0.9, 1.15]), 12, true)
-  const camp = [0, END].flatMap((x, end) => [-1, 1].flatMap(side => [0, 1, 2].map(i => {
-    const at = x - 24 + i * 15, z = way(at) + side * (24 + 4 * (i % 2))
-    return { x: at, z, y: height(at, z), along: Math.max(0, at), angle: i + end, scale: [1.1, 1, 1.1] as [number, number, number] }
-  })))
-  batches.add('Tents', tent(), camp, 2, true)
+/** Rocks, palms, camels and a camp at both ends. */
+export function nature(track: map.Track, batches: Batches) {
+  const tints = ['#b7764a', '#cf9560', '#9c6547'].map(c => new THREE.Color(c)), { rocks, palms, camels, tents } = scenery(track)
+  batches.add('Rocks', rock(), rocks.map((r, i) => ({ ...r, tint: tints[i % 3] })), 16, true)
+  batches.add('Palms', palm(), palms, 14, true)
+  batches.add('Camels', camel(), camels, 12, true)
+  batches.add('Tents', tent(), tents, 2, true)
 }

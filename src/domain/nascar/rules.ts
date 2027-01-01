@@ -7,5 +7,5 @@ const BOXES: Boxes = {
   behind: { oil: 0.1, repair: 0.2, rocket: 0.4, parachute: 0.3 },
 }
 
-/** The pack and contact: heavy cars on an oval, with computer cars all around. */
-export const RULES: Series = { title: 'NASCAR', map: 'oval', car: 'stock-car', autopilot: 0, climate: 'mild', choices: ['dry', 'snow', 'wet', 'lights'], traffic: true, boxes: BOXES }
+/** The pack and contact: heavy cars on an oval, with computer cars all around. The weather stays the same. Emergencies on the track make you decide. */
+export const RULES: Series = { title: 'NASCAR', map: 'oval', car: 'stock-car', autopilot: 0, climate: 'steady', choices: ['push', 'careful', 'repair'], traffic: true, boxes: BOXES }

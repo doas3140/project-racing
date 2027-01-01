@@ -81,9 +81,10 @@ function freeLane(now: number, home: number, most: number, ahead: Obstacle[]) {
 }
 
 /** What it chooses at a stop, or null while it still thinks. */
-export function choose({ car, pit }: Player, choices: readonly pitStop.Choice[], road: Road, fog: number): pitStop.Choice | null {
+export function choose({ luck }: ComputerDriver, { car, pit }: Player, choices: readonly pitStop.Choice[], road: Road, fog: number): pitStop.Choice | null {
   if (pit.choosing <= 0 || pit.choosing > pitStop.CHOOSE_SECONDS - THINK_SECONDS) return null
   if (choices.includes('repair') && car.damage > BAD_DAMAGE) return 'repair'
+  if (choices.includes('careful')) return luck > 0.5 ? 'push' : 'careful'
   if (choices.includes('dry') && missing(car, road) > 0.04) return bestTire(road)
   if (!car.fogLights && fog > BAD_FOG) return 'lights'
   return car.tire                                                              // Keeping what it has costs nothing

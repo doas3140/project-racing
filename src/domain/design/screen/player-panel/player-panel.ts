@@ -18,9 +18,10 @@ const ICONS: Record<items.Item, string> = {
 const ITEM_KEYS = ['Space', 'Enter']
 
 export const PLAYER_COLORS = [style.COLORS.red, style.COLORS.blue]
-const TITLES: Record<pitStop.Choice, string> = { dry: 'Dry', snow: 'Snow', wet: 'Wet', lights: 'Lights', repair: 'Repair' }
-const GOOD_FOR: Record<pitStop.Choice, string> = { dry: 'Dry road', snow: 'Spikes', wet: 'Wet road', lights: 'See further', repair: 'Like new' }
+const TITLES: Record<pitStop.Choice, string> = { dry: 'Dry', snow: 'Snow', wet: 'Wet', lights: 'Lights', repair: 'Repair', push: 'Full speed', careful: 'Careful' }
+const GOOD_FOR: Record<pitStop.Choice, string> = { dry: 'Dry road', snow: 'Spikes', wet: 'Wet road', lights: 'See further', repair: 'Like new', push: 'More power', careful: 'Cannot spin' }
 const NAMES: Record<tires.Tire, string> = { dry: 'Dry tires', wet: 'Wet tires', snow: 'Snow tires' }
+const COLORS: Record<pitStop.Choice, string> = { ...tires.TIRE_COLORS, lights: '#ffd21f', repair: '#2fae5b', push: '#e02a1c', careful: '#3b94f0' }
 const KEY_NAMES = [['1', '2', '3', '4'], ['7', '8', '9', '0']], BUTTON_NAMES = ['X', 'Y', 'B', 'A'], SLIDER_KEYS = [['Q', 'E'], [',', '.']]
 
 /** Everything on one player's half: place, lap, times, speed, tires and the choice at the end of a lap. */
@@ -29,7 +30,7 @@ export function createPlayerPanel(player: number) {
   root.className = 'player-panel'
   root.innerHTML = '<div class="who"><div class="face"></div><span class="place"></span></div><div class="laps"><strong></strong><div class="lap-time"></div><div class="last"></div></div>'
     + '<div class="item"><svg viewBox="0 0 64 64"></svg><kbd></kbd></div><div class="notice" role="status"></div><div class="big"></div><div class="damage"><span>Damage</span><div><i></i></div></div><div class="tire"><i></i><span></span></div><div class="autopilot"><span>Autopilot <b></b></span><div class="rail"><i></i><u></u></div><small><kbd></kbd> less <em></em> more <kbd></kbd></small></div><div class="speed"><strong></strong> km/h</div>'
-    + '<div class="choice"><h2>Choose one <span class="cost"></span> <b></b></h2><div class="options">' + pitStop.CHOICES.map(tire => '<div data-tire="' + tire + '" style="--tire:' + (tire === 'lights' ? '#ffd21f' : tire === 'repair' ? '#2fae5b' : tires.TIRE_COLORS[tire]) + '"><kbd></kbd><i></i><strong>' + TITLES[tire] + '</strong><span>' + GOOD_FOR[tire] + '</span></div>').join('') + '</div></div>'
+    + '<div class="choice"><h2>Choose one <span class="cost"></span> <b></b></h2><div class="options">' + pitStop.CHOICES.map(tire => '<div data-tire="' + tire + '" style="--tire:' + COLORS[tire] + '"><kbd></kbd><i></i><strong>' + TITLES[tire] + '</strong><span>' + GOOD_FOR[tire] + '</span></div>').join('') + '</div></div>'
   const find = (selector: string) => root.querySelector(selector) as HTMLElement
   const face = find('.face'), place = find('.place'), lap = find('.laps strong'), time = find('.lap-time'), last = find('.last'), notice = find('.notice'), big = find('.big'), tire = find('.tire'), tireName = find('.tire span'), speed = find('.speed strong'), choice = find('.choice'), left = find('.choice b'), cost = find('.cost')
   const options = [...root.querySelectorAll<HTMLElement>('.options > div')]
@@ -44,7 +45,7 @@ export function createPlayerPanel(player: number) {
     const { holding, rocket, shield } = state.players[player].pocket, working = rocket > 0 ? 'rocket' : shield > 0 ? 'shield' : null, shownItem = holding ?? working
     if (item.dataset.item !== (shownItem ?? '')) { item.dataset.item = shownItem ?? ''; icon.innerHTML = shownItem ? ICONS[shownItem] : '' }
     item.dataset.ready = String(!!holding); text(itemKey, holding && !state.computers[player] ? state.controls.seats[player] === null ? ITEM_KEYS[player] : 'RB' : '')
-    const laps = games.laps(state.series, state.totalLaps), { choices } = games.SERIES[state.series]
+    const laps = games.laps(state.series, state.totalLaps), { choices } = games.SERIES[state.series], emergencies = games.EMERGENCIES[state.series]
     text(place, position + '.')
     text(lap, games.lapWord(state.series) + ' ' + race.lap(racer, laps) + '/' + laps)
     text(time, race.showTime(racer.finished !== null ? racer.finished : state.phase === 'race' ? state.seconds - racer.lapStart : 0))
@@ -52,6 +53,8 @@ export function createPlayerPanel(player: number) {
     text(last, previous === undefined ? '' : 'Last ' + race.showTime(previous) + (racer.laps.length > 1 ? '  Best ' + race.showTime(race.bestLap(racer)) : ''))
     text(speed, String(Math.round(Math.abs(car.speed) * 3.6)))
     text(tireName, (car.kind === 'truck' ? 'Sand tires' : NAMES[car.tire]) + (car.fogLights ? ' + lights' : '')); tire.style.setProperty('--tire', tires.TIRE_COLORS[car.tire])
+    // With emergencies nobody changes tires. What you decided is more useful there
+    if (emergencies) { text(tireName, pit.plan ? TITLES[pit.plan] : 'Normal'); tire.style.setProperty('--tire', pit.plan ? COLORS[pit.plan] : '#2fae5b') }
     damage.hidden = car.damage === 0; damage.style.setProperty('--share', Math.round(car.damage * 100) + '%'); damage.dataset.bad = String(car.damage > 0.65)
     autopilot.hidden = !!state.computers[player]
     const percent = Math.round(state.players[player].autopilot * 100), hands = state.controls.seats[player] === null ? SLIDER_KEYS[player] : ['R ◀', '▶ R']
@@ -66,7 +69,7 @@ export function createPlayerPanel(player: number) {
     choice.dataset.open = String(pit.choosing > 0)
     if (pit.choosing > 0) {
       const keys = state.controls.seats[player] === null ? KEY_NAMES[player] : BUTTON_NAMES
-      text(cost, pit.lane ? 'The crew needs ' + pitStop.STAND_SECONDS + ' seconds' : 'Changing costs a little speed')
+      text(cost, emergencies ? state.emergencies.paceCar ? 'What helps you at the restart?' : 'How do you get past it?' : pit.lane ? 'The crew needs ' + pitStop.STAND_SECONDS + ' seconds' : 'Changing costs a little speed')
       text(left, String(Math.ceil(pit.choosing)))
       options.forEach(option => { const i = choices.indexOf(option.dataset.tire as pitStop.Choice); option.hidden = i < 0; if (i < 0) return; text(option.querySelector('kbd')!, keys[i]); option.dataset.now = String(option.dataset.tire === 'repair' ? false : option.dataset.tire === 'lights' ? car.fogLights : option.dataset.tire === car.tire) })
     }

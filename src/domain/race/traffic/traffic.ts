@@ -27,10 +27,10 @@ export function create(track: map.Track, kind: CarKind): Rival[] {
   }))
 }
 
-/** What a computer driver does: stay in its lane, and brake for what it sees. It slows down when the road is slippery. */
-export function pedals({ car, racer, lane, pace }: Rival, everyone: readonly cars.Car[], track: map.Track, road: Road): cars.Pedals {
+/** What a computer driver does: stay in its lane, or on another route for a while, and brake for what it sees. It slows down when the road is slippery. */
+export function pedals({ car, racer, lane, pace }: Rival, everyone: readonly cars.Car[], track: map.Track, road: Road, route = { lane, pace: 1 }): cars.Pedals {
   const best = Math.max(...tires.TIRES.map(tire => tires.grip(tire, road.wetness, road.temperature, road.snow)))
-  let wanted = pace * (0.55 + 0.45 * best)
+  let wanted = pace * route.pace * (0.55 + 0.45 * best)
   const fx = Math.sin(car.heading), fz = Math.cos(car.heading)
   for (const other of everyone) {
     if (other === car || other.wrecked > 0) continue
@@ -38,7 +38,7 @@ export function pedals({ car, racer, lane, pace }: Rival, everyone: readonly car
     if (ahead < 1 || ahead > (other.spinning > 0 ? SEES_CRASH : SEES) || Math.abs(z * fx - x * fz) > SAME_LANE) continue
     wanted = Math.min(wanted, Math.max(0, other.speed + (ahead - 11) * 0.6))
   }
-  const steer = help.steerTo(car, map.placeAt(track, racer.along + 9 + Math.max(0, car.speed) * 0.4, lane))
+  const steer = help.steerTo(car, map.placeAt(track, racer.along + 9 + Math.max(0, car.speed) * 0.4, route.lane))
   return { gas: car.speed < wanted ? 1 : 0, brake: car.speed > wanted + 3 ? 0.25 : 0, steer }
 }
 

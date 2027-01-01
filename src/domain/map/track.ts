@@ -8,6 +8,8 @@ export type PitLane = { from: number, to: number, entry: readonly [number, numbe
 
 /** A rock that a car can hit. along, offset: where it is on the road, or on its shortcut. */
 export type Rock = { x: number, y: number, z: number, radius: number, along: number, offset: number, shortcut: number | null }
+/** Anything else that stops a car, such as a tree. high: a car that flies higher than this many meters gets over it. */
+export type Solid = { x: number, y: number, z: number, radius: number, high?: number }
 /** A straight way that is shorter than the road. from, to: meters along the road. It leads from x, z in the direction of dx, dz. */
 export type Shortcut = { from: number, to: number, x: number, z: number, dx: number, dz: number, length: number, halfWidth: number }
 
@@ -20,7 +22,7 @@ export type Shortcut = { from: number, to: number, x: number, z: number, dx: num
  * x, z: where each point is. dx, dz: which way the road goes there. bend: 1 / radius, positive to the left.
  */
 export type Track = {
-  pitLane?: PitLane, rocks?: readonly Rock[], shortcuts?: readonly Shortcut[]
+  pitLane?: PitLane, rocks?: readonly Rock[], solids?: readonly Solid[], shortcuts?: readonly Shortcut[]
   count: number, step: number, length: number, halfWidth: number, wall: number, lap: number, finish?: number, ground?: (x: number, z: number) => number, stands: readonly (readonly [number, number])[]
   x: number[], z: number[], dx: number[], dz: number[], bend: number[]
 }

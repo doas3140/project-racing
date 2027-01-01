@@ -1,8 +1,11 @@
 import * as tires from '../../driving-physics/car/tires/api.ts'
 
-/** Tires, fog lights on top of the tires you have, or a repaired car. Every race has its own choices. */
-export type Choice = tires.Tire | 'lights' | 'repair'
-export const CHOICES: readonly Choice[] = ['dry', 'snow', 'wet', 'lights', 'repair']
+/** How to drive past an emergency: with more power, or slower and safe. */
+export type Plan = 'push' | 'careful'
+/** Tires, fog lights on top of the tires you have, a repaired car, or a plan. Every race has its own choices. */
+export type Choice = tires.Tire | 'lights' | 'repair' | Plan
+export const CHOICES: readonly Choice[] = ['dry', 'snow', 'wet', 'lights', 'push', 'careful', 'repair']
+const PLAN_POWER: Record<Plan, number> = { push: 1.6, careful: 0.6 }
 
 export const CHOOSE_SECONDS = 6, CHANGE_SECONDS = 1.6
 /** In a real pit lane the car stands still for this long. */
@@ -13,16 +16,17 @@ export const POWER_WHILE_CHANGING = 0.35
 /** A car in the pit lane. along: meters from the start line, offset: meters to the right of the middle. */
 export type Lane = { step: 'in' | 'standing' | 'out', along: number, offset: number }
 /** choosing: seconds left to choose. changing: seconds until the crew is done. next: what they are working on.
- * lane: null on the road. near: the pit lane comes soon, so the screen can say it. */
-export type PitStop = { choosing: number, changing: number, next: Choice | null, lane: Lane | null, near: boolean }
-export const create = (): PitStop => ({ choosing: 0, changing: 0, next: null, lane: null, near: false })
+ * plan: how to drive until the emergency is behind you. lane: null on the road. near: the pit lane comes soon, so the screen can say it. */
+export type PitStop = { choosing: number, changing: number, next: Exclude<Choice, Plan> | null, plan: Plan | null, lane: Lane | null, near: boolean }
+export const create = (): PitStop => ({ choosing: 0, changing: 0, next: null, plan: null, lane: null, near: false })
 
-/** Opens after the start line, while the car drives on. */
+/** Opens after the start line or before an emergency, while the car drives on. */
 export const open = (stop: PitStop) => { stop.choosing = CHOOSE_SECONDS }
 
 export function choose(stop: PitStop, now: { tire: tires.Tire, fogLights: boolean, damage: number }, next: Choice) {
   if (stop.choosing <= 0) return
   stop.choosing = 0
+  if (next === 'push' || next === 'careful') { stop.plan = next; return }
   if (next === now.tire || (next === 'lights' && now.fogLights) || (next === 'repair' && now.damage === 0)) return       // Keeping what you have costs nothing
   stop.next = next
   stop.changing = stop.lane ? STAND_SECONDS : CHANGE_SECONDS
@@ -39,4 +43,7 @@ export function update(stop: PitStop, dt: number) {
   return next
 }
 
-export const power = (stop: PitStop) => stop.changing > 0 ? POWER_WHILE_CHANGING : 1
+/** The emergency is over, so there is nothing to decide any more. */
+export const forget = (stop: PitStop) => { stop.plan = null; stop.choosing = 0 }
+
+export const power = (stop: PitStop) => stop.changing > 0 ? POWER_WHILE_CHANGING : stop.plan ? PLAN_POWER[stop.plan] : 1

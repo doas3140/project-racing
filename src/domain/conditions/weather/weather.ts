@@ -2,8 +2,8 @@ import * as math from '../../math/api.ts'
 import { snowfall } from './rain/rain.ts'
 import * as timeOfDay from './time-of-day/api.ts'
 
-/** In the desert it never rains, and instead of fog there is sand in the air. */
-export type Climate = 'mild' | 'desert'
+/** In the desert it never rains, and instead of fog there is sand in the air. Where it is steady, the weather never changes. */
+export type Climate = 'mild' | 'desert' | 'steady'
 /** What it is like right now. Fog, rain and wind go from 0 to 100. */
 export type Weather = { climate: Climate, fog: number, rain: number, wind: number, windDirection: number, hour: number }
 

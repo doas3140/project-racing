@@ -38,7 +38,7 @@ export function update(randomizer: Randomizer, forecast: Forecast, weather: Weat
   randomizer.seconds += dt
   while (randomizer.seconds >= TICK_SECONDS) {
     randomizer.seconds -= TICK_SECONDS
-    tick(randomizer, weather.climate === 'desert' ? ['fog', 'wind'] : NAMES, weatherMayChange, random)
+    tick(randomizer, weather.climate === 'steady' ? [] : weather.climate === 'desert' ? ['fog', 'wind'] : NAMES, weatherMayChange, random)
   }
   for (const name of NAMES) {
     forecast[name] = math.ease(forecast[name], randomizer.forecast[name], 0.5, dt)

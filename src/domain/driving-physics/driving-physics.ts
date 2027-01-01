@@ -8,11 +8,11 @@ import * as help from './driving-help/api.ts'
 import * as hills from './hills/api.ts'
 import * as slipstream from './slipstream/api.ts'
 
-/** One small step of time for all cars. `near` is each car's index on the track, and `power` how strong its engine may be. `autopilot`: how much help with steering, from 0 to 1. `inPit`: the pit stop moves this car, and nobody can hit it. `ghost`: it drives, but nobody can hit it. */
-export function step(all: { car: cars.Car, pedals: cars.Pedals, near: number, power: number, autopilot: number, inPit?: boolean, ghost?: boolean }[], track: map.Track, conditions: Conditions, seconds: number, dt: number) {
+/** One small step of time for all cars. `near` is each car's index on the track, and `power` how strong its engine may be. `autopilot`: how much help with steering, from 0 to 1. `inPit`: the pit stop moves this car, and nobody can hit it. `ghost`: it drives, but nobody can hit it. `wetness`: of the road right here, if it is wetter than everywhere else. */
+export function step(all: { car: cars.Car, pedals: cars.Pedals, near: number, power: number, autopilot: number, inPit?: boolean, ghost?: boolean, wetness?: number }[], track: map.Track, conditions: Conditions, seconds: number, dt: number) {
   const flow = wind.airflow(conditions.weather.wind, conditions.weather.windDirection, seconds)
   const everyone = all.map(({ car }) => car)
-  for (const { car, pedals, near, power, autopilot, inPit } of all) {
+  for (const { car, pedals, near, power, autopilot, inPit, wetness = 0 } of all) {
     if (car.wrecked > 0) {
       damage.rollOut(car, dt)
       if (track.ground) hills.follow(car, track.ground, dt)
@@ -23,7 +23,7 @@ export function step(all: { car: cars.Car, pedals: cars.Pedals, near: number, po
     const place = map.locate(track, car.x, car.z, near), { index, offset } = place
     const road = help.look(track, index, car.heading, car.speed, offset)
     cars.step(car, pedals, {
-      wetness: conditions.road.wetness, snow: conditions.road.snow, asphaltTemperature: conditions.road.temperature, airTemperature: conditions.forecast.temperature,
+      wetness: Math.max(conditions.road.wetness, wetness), snow: conditions.road.snow, asphaltTemperature: conditions.road.temperature, airTemperature: conditions.forecast.temperature,
       wind: flow, onGrass: Math.abs(offset) > track.halfWidth + 1.6 && !map.inPitLane(track, place) && !map.inShortcut(track, car), power: power * damage.power(car),
       road, autopilot,
     }, dt)
@@ -33,6 +33,7 @@ export function step(all: { car: cars.Car, pedals: cars.Pedals, near: number, po
   const solid = all.filter(({ car, inPit, ghost }) => !car.wrecked && !inPit && !ghost)
   for (let i = 0; i < solid.length; i++) for (let k = i + 1; k < solid.length; k++) crashing.crash(solid[i].car, solid[k].car)
   if (track.rocks) for (const { car } of solid) crashing.hitRocks(car, track.rocks)
+  if (track.solids) for (const { car } of solid) crashing.hitRocks(car, track.solids)
   for (const { car, near } of all) stayInside(car, track, near)
 }
 

@@ -26,7 +26,7 @@ function listen(context: AudioContext) {
   const party = volume(context, compressor)                                  // Everything else is quiet after a race
   party.gain.value = 1
   let partySeconds: number | null = null
-  let previous: number | undefined, audible = false
+  let previous: number | undefined, audible = false, warned = 0
   let buttons: string[] = []
 
   function resume() {
@@ -71,6 +71,9 @@ function listen(context: AudioContext) {
     const cue = countdownCue(previous, count)
     if (cue && (audible || count > 0)) tone(context, master, time, cue, count ? 0.32 : 0.65, 0.18)
     players.forEach((play, i) => play(state.players[i], time, audible, state.controls.alone && !state.watch))
+    const warnings = state.emergencies.stages.filter((stage, i) => stage === 'warned' && !(state.controls.alone && !state.watch && i)).length + (state.emergencies.paceCar ? state.emergencies.paceCar.green === null ? 3 : 6 : 0)
+    if (audible && warnings > warned) [880, 660, 880, 660].forEach((hz, i) => tone(context, master, time + i * 0.13, hz, 0.12, 0.2))
+    warned = warnings
     audible = true
     previous = count
   }

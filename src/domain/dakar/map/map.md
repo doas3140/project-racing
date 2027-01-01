@@ -11,5 +11,5 @@ Sand hills as far as you can see. The place of the [Dakar race](../dakar.md).
 - Dark red rocks on the way. They stop you and break your truck, but you can jump over them
 - Five wooden ramps, always on one side of the way
 - Three shortcuts with yellow flags. Each is about 40 meters shorter, narrower, and full of rocks
-- Palms, camels and a camp at both ends
+- Palms, rocks, camels and a camp at both ends. All of them are solid: they stop you and break your truck. Only the thin flags are not
 - Map 3 is the only way through it for now

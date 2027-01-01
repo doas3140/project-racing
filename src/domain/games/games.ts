@@ -9,10 +9,10 @@ import type { Boxes } from '../race/items/api.ts'
 import type { Choice } from '../race/pit-stop/api.ts'
 
 export type MapName = 'circuit' | 'oval' | 'desert'
-/** autopilot: how much it helps at the start, from 0 to 1. choices: what you can choose after every lap.
+/** autopilot: how much it helps at the start, from 0 to 1. choices: what you can choose after every lap, or before an emergency.
  * parts: a race from A to B is driven once, and has this many parts instead of laps.
- * traffic: computer cars drive on the track too. boxes: what is in the surprise boxes, if it is special. */
-export type Series = { title: string, map: MapName, car: CarKind, autopilot: number, climate: Climate, choices: readonly Choice[], parts?: number, traffic?: boolean, boxes?: Boxes }
+ * traffic: computer cars drive on the track too. boxes: what is in the surprise boxes, if it is special. navigation: you can get lost, so there is a compass and a map. */
+export type Series = { title: string, map: MapName, car: CarKind, autopilot: number, climate: Climate, choices: readonly Choice[], parts?: number, traffic?: boolean, boxes?: Boxes, navigation?: boolean }
 export type SeriesName = 'formula' | 'nascar' | 'dakar'
 
 /** The three games. This directory is the only place that knows all of them. */
@@ -22,6 +22,10 @@ export const NAMES = Object.keys(SERIES) as SeriesName[]
 export const KINDS = { formula: formula.car, 'stock-car': nascar.car, truck: dakar.car }
 /** Every track, with the land around it. */
 export const MAPS: Record<MapName, { create: () => Track, createLand: CreateLand }> = { circuit: formula.map, oval: nascar.map, desert: dakar.map }
+
+export type Emergencies = nascar.emergencies.Emergencies
+/** Games where things suddenly happen on the track. There, you choose what to do when one comes, and not after every lap. */
+export const EMERGENCIES: Partial<Record<SeriesName, typeof nascar.emergencies>> = { nascar: nascar.emergencies }
 
 /** How many laps or parts a race has. chosen: the laps from the menu. */
 export const laps = (name: SeriesName, chosen: number) => SERIES[name].parts ?? chosen

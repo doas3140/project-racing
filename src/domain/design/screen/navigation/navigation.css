@@ -1,0 +1,6 @@
+.navigation .compass { position: absolute; top: 10.8em; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: .9em; color: var(--navy); background: var(--cream); border: .26em solid var(--navy); border-radius: 5em; padding: .3em 1.8em .3em .3em; }
+.compass svg { width: 7.4em; flex: none; } .compass circle { fill: #fff8e6; stroke: var(--navy); stroke-width: 4; } .compass text { font: 700 15px var(--font); text-anchor: middle; fill: var(--navy); } .compass .north { fill: #d5401f; }
+.compass .needle { fill: #2fae5b; stroke: var(--navy); stroke-width: 3.5; stroke-linejoin: round; } .compass[data-lost=true] .needle { fill: #d5401f; }
+.compass strong { display: block; font-size: 1.6em; line-height: 1.15; white-space: nowrap; } .compass span { font-size: 1.5em; line-height: 1.1; font-variant-numeric: tabular-nums; } .compass[data-lost=true] { background: #ffd21f; }
+.screen .navigation canvas { inset: 30em 1.2em auto auto; width: 15em; height: 15em; border: .28em solid var(--navy); border-radius: 50%; }
+.screen:has(.navigation) .fps { top: 20.2em; }

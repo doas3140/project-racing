@@ -2,6 +2,8 @@
 
 The pack and contact: heavy, very fast cars on an oval.
 
+- The weather stays the same, and nobody changes tires. [Emergencies](emergencies/emergencies.md) make you decide
+- After a crash the [pace car](emergencies/pace-car/pace-car.md) brings everybody together
 - Seven computer cars drive in packs
 - Slipstream behind another car
 - One crash can become a big pile-up

@@ -16,9 +16,11 @@ import * as style from '../art-style/cartoon-kart/api.ts'
 import * as cameras from '../camera/api.ts'
 import type { Quality } from '../quality/quality.ts'
 import * as conditionsBar from './conditions-bar/api.ts'
+import * as emergencySign from './emergency-sign/api.ts'
 import * as fpsCounter from './fps-counter/api.ts'
 import * as menus from './menu/api.ts'
 import * as miniMap from './mini-map/api.ts'
+import * as navigation from './navigation/api.ts'
 import * as playerPanel from './player-panel/api.ts'
 import * as resultsScreen from './results/api.ts'
 
@@ -37,6 +39,10 @@ export function createScreen(track: Track, name: games.SeriesName, press: (butto
   const bar = conditionsBar.createConditionsBar(), panels = [0, 1].map(playerPanel.createPlayerPanel), menu = menus.createMenu(), pause = menus.createPause(), results = resultsScreen.createResults()
   const fps = fpsCounter.createFpsCounter(), race = document.createElement('div'), maps = panels.map((panel, i) => miniMap.createMiniMap(track, i))
   panels.forEach((panel, i) => panel.root.append(maps[i].root))
+  // Where the weather never changes, the signs are more useful than the weather
+  const signs = games.EMERGENCIES[name] ? panels.map((panel, i) => { const sign = emergencySign.createEmergencySign(track, name, i); panel.root.append(sign.root); return sign }) : []
+  const guides = games.SERIES[name].navigation ? panels.map((panel, i) => { const guide = navigation.createNavigation(track, i); panel.root.append(guide.root); return guide }) : []
+  bar.root.hidden = signs.length > 0
   race.append(...panels.map(panel => panel.root), split, bar.root)
   root.append(renderer.domElement, race, menu.root, pause.root, results.root, fps.root)
   const shade = document.createElement('div')                                // A dark glass over everything, for bright TVs
@@ -57,9 +63,10 @@ export function createScreen(track: Track, name: games.SeriesName, press: (butto
   const sky = weathers.createSky(scene, quality), land = games.MAPS[map].createLand(track, quality.nature), puffs = cars.createPuffs()
   const traffic = games.SERIES[name].traffic ? trafficModel.createTraffic(kind) : null
   const podium = podiums.createPodium(track, playerPanel.PLAYER_COLORS)
-  const items = itemModels.createItems(track)
+  const items = itemModels.createItems(track), emergencies = games.EMERGENCIES[name]?.createModel(track)
   scene.add(land.root, puffs.root, podium.root, items.root)
   if (traffic) scene.add(traffic.root)
+  if (emergencies) scene.add(emergencies.root)
   const karts = playerPanel.PLAYER_COLORS.map((color, i) => {
     const model = cars.createModel(color, kind, i + 1), light = new THREE.SpotLight('#ffe9c0', 0, 75, 0.5, 0.7, 1.3)
     light.position.set(0, 1.1, 1.3); light.target.position.set(0, 0, 14)
@@ -140,6 +147,8 @@ export function createScreen(track: Track, name: games.SeriesName, press: (butto
     const party = phase === 'results'
     items.root.visible = racing
     if (racing) items.update(state, shown, seconds)
+    emergencies?.update(state.emergencies, { night: darkness, seconds, dt: time }, rest)
+    if (emergencies && !racing) emergencies.root.visible = false
     podium.root.visible = fps.root.hidden = party
     puffs.root.visible = !party
     for (const { model } of karts) model.root.visible = !party
@@ -168,6 +177,8 @@ export function createScreen(track: Track, name: games.SeriesName, press: (butto
       view(camera, i / views, 1 / views, { x: shown[i].vx, z: shown[i].vz }, shown[i].fogLights)
       panels[i].update(state)
       maps[i].update(state)
+      signs[i]?.update(state)
+      guides[i]?.update(state)
     })
   }
   function dispose() {

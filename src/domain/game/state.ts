@@ -34,6 +34,7 @@ export type State = {
   championship: Championship | null   // all races one after another, for points
   items: items.OnRoad        // boxes that are gone, and oil
   traffic: traffic.Rival[]   // cars that the computer drives
+  emergencies: games.Emergencies   // what suddenly happens on the track, only in some races
   players: Player[], conditions: conditions.Conditions, controls: controls.Controls
 }
 
@@ -44,9 +45,11 @@ export function createPlayer(track: Track, number: number, driver: Driver, name:
 
 export const createTraffic = (track: Track, name: games.SeriesName) => games.SERIES[name].traffic ? traffic.create(track, games.SERIES[name].car) : []
 
+export const createEmergencies = (): games.Emergencies => ({ wait: 9, seconds: 0, now: null, stages: ['far', 'far'], paceCar: null })
+
 export const create = (track: Track, name: games.SeriesName = 'formula'): State => ({
   phase: 'menu', paused: false, totalLaps: 5, series: name, selected: 'play', brightness: 0.75, wantsFullScreen: false, countdown: 0, seconds: 0, leftover: 0, watch: false, computers: [null, null], championship: null,
-  items: items.create(), traffic: createTraffic(track, name),
+  items: items.create(), traffic: createTraffic(track, name), emergencies: createEmergencies(),
   players: [createPlayer(track, 0, 'penguin', name), createPlayer(track, 1, 'polar-bear', name)],
   conditions: conditions.create(games.SERIES[name].climate), controls: controls.create(),
 })
@@ -69,7 +72,9 @@ export function repair(state: State) {
   state.watch = !!state.watch                                                 // Once this was the list of computer drivers
   if (state.watch) state.computers = state.computers.map(driver => driver ?? computerDriver.create())
   if (!games.SERIES[state.series]) state.series = 'formula'
-  state.conditions.weather.climate = games.SERIES[state.series].climate
+  const { climate } = games.SERIES[state.series]
+  if (climate === 'steady' && state.conditions.weather.climate !== climate) state.conditions = conditions.create(climate)   // The rain of before would stay forever
+  state.conditions.weather.climate = climate
   for (const player of state.players) {
     const { car, pit } = player
     player.autopilot = games.limitAutopilot(state.series, player.autopilot)

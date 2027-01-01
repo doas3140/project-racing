@@ -17,7 +17,8 @@ test('only the stock car race has computer cars', () => {
 
 test('computer cars drive around in their packs without crashing, also in the rain and the snow', () => {
   for (const [wetness, snow] of [[0, 0], [100, 0], [100, 100]]) {
-    const state = begin(), before = state.traffic.map(({ racer }) => racer.along)
+    const state = begin(); state.emergencies.wait = Infinity
+    const before = state.traffic.map(({ racer }) => racer.along)
     for (const player of state.players) player.car.wrecked = 1e9                 // Only the computer cars drive
     run(state, 90, () => { Object.assign(state.conditions.road, { wetness, snow }) })
     const driven = state.traffic.map(({ racer }, i) => Math.round(racer.along - before[i]))
@@ -31,7 +32,8 @@ test('computer cars drive around in their packs without crashing, also in the ra
 })
 
 test('ramming a pack makes a pile-up, and afterwards everybody drives again', () => {
-  const state = begin(), { car, racer } = state.players[0], spun = new Set<number>()
+  const state = begin(); state.emergencies.wait = Infinity
+  const { car, racer } = state.players[0], spun = new Set<number>()
   state.players[1].car.wrecked = 1e9
   run(state, 16)                                                             // Now the pack is on the far straight
   const last = state.traffic[2], along = last.racer.along - 20, place = map.placeAt(track, along, last.lane)

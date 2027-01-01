@@ -1,6 +1,7 @@
 import * as map from '../../../map/api.ts'
 import { END, height, way } from '../dunes.ts'
 import * as obstacles from '../obstacles.ts'
+import { solids } from '../scenery.ts'
 
 /** The way has this many parts, with a checkpoint after each one. */
 export const PARTS = 5
@@ -14,5 +15,5 @@ export function create(): map.Track {
   const finish = track.x.findIndex(x => x >= END) * track.step
   // The smoothing moves the first point a little, and the start line is always at the first point.
   const sand = { ...track, finish, lap: finish / PARTS }, ramps = obstacles.ramps(sand), shortcuts = obstacles.shortcuts(sand)
-  return { ...sand, shortcuts, rocks: obstacles.rocks(sand, shortcuts), ground: (x, z) => height(x, z) + obstacles.rampHeight(ramps, x, z) }
+  return { ...sand, shortcuts, solids: solids({ ...sand, shortcuts }), rocks: obstacles.rocks(sand, shortcuts), ground: (x, z) => height(x, z) + obstacles.rampHeight(ramps, x, z) }
 }
