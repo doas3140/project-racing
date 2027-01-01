@@ -110,6 +110,10 @@ export function choice(controls: Controls, player: number) {
 export const itemTapped = (controls: Controls, player: number) =>
   [...hands(controls, player).map(hand => keyboard.KEYS[hand].item), 'controller' + player + ':' + controller.BUTTON.rb, 'controller' + player + ':' + controller.BUTTON.lb].filter(name => tapped(controls, name)).length > 0
 
+/** Did a player just say that they are ready? */
+export const readyTapped = (controls: Controls, player: number) =>
+  [...hands(controls, player).map(hand => keyboard.KEYS[hand].item), 'controller' + player + ':' + controller.BUTTON.a].filter(name => tapped(controls, name)).length > 0
+
 // Any player can use the menus.
 const anyTapped = (controls: Controls, ...buttons: number[]) => controls.seats.some((_, player) => buttons.some(button => tapped(controls, 'controller' + player + ':' + button)))
 /** The menu button on any controller. */

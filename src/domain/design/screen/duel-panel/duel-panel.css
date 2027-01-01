@@ -1,4 +1,4 @@
-.duel { position: absolute; left: 50%; bottom: 1em; width: 25em; translate: -50% 0; display: grid; grid-template-columns: 3.4em 1fr 3.4em; gap: .6em; align-items: center; } .duel[hidden] { display: none; }
+.duel { position: absolute; left: 50%; bottom: 6.2em; width: 29em; translate: -50% 0; display: grid; grid-template-columns: 3.4em 1fr 3.4em; gap: .6em; align-items: center; } .duel[hidden] { display: none; }
 .duel .middle { background: var(--cream); color: var(--navy); border: .24em solid var(--navy); border-radius: 1.2em; padding: .4em .9em .6em; text-align: center; } .duel .hint { display: block; font-size: 1.45em; font-weight: 700; line-height: 1.3; white-space: nowrap; }
 .charge { position: relative; height: 1.1em; border: .2em solid var(--navy); border-radius: 1em; background: #d9cdae; overflow: hidden; } .charge i { position: absolute; inset: 0 auto 0 0; width: var(--charge); background: #3b94f0; } .charge u { position: absolute; top: 0; bottom: 0; left: var(--ready); width: .2em; background: var(--navy); }
 .duel-panel[data-now=ready] .charge i { background: #2fae5b; } .duel-panel[data-now=ready] .middle { background: #c9f2d3; } .duel-panel[data-now=boost] .middle { background: #ffd84d; } .duel-panel[data-now=boost] .charge i { background: #e02a1c; }
@@ -7,4 +7,6 @@
 .cheer { position: absolute; inset: 20% 0 auto; text-align: center; font-weight: 700; paint-order: stroke fill; -webkit-text-stroke: .1em var(--navy); opacity: 0; scale: .6; transition: opacity .15s, scale .2s ease-out; } .cheer[data-on=true] { opacity: 1; scale: 1; } .cheer strong { display: block; font-size: 8em; line-height: 1; color: #ffd84d; } .cheer span { font-size: 2.6em; }
 .player-panel:has(.choice[data-open=true]) .duel { bottom: 10.4em; }
 @media (prefers-reduced-motion: reduce) { .cheer { transition: none; } }
-.duel-panel[data-now=attack] .middle { background: #ffd0c4; } .side[data-now=attack] { opacity: 1; background: #e02a1c; }
+.duel .tip { display: flex; justify-content: center; align-items: center; gap: .6em; } .duel .tip kbd { font: 700 1.5em/1.35 var(--font); background: var(--navy); color: #fff; border-radius: .4em; padding: 0 .5em; }
+.side[data-now=go] { opacity: 1; background: #ffb400; animation: go .45s ease-in-out infinite alternate; } @keyframes go { to { scale: 1.25; } } @media (prefers-reduced-motion: reduce) { .side[data-now=go] { animation: none; } }
+.duel-panel[data-now=stop] .middle { background: #ffd0c4; } .duel-panel[data-now=attack] .middle { background: #ffd0c4; }

@@ -38,7 +38,7 @@ test('a burning car blows up, stays where it is, and comes back like new on the 
   const along = racer.along
   run(damage.WRECK_SECONDS - 0.6)
   assert.ok(car.wrecked > 0 && racer.along - along < 40)
-  run(0.6)
+  for (let i = 0; i < 0.6 * 120 && car.wrecked; i++) game.step(state, track, game.STEP)      // Right when it is back, before it makes room for others
   assert.deepEqual([car.wrecked, car.burning, car.damage], [0, 0, 0])
   assert.ok(Math.abs(map.locate(track, car.x, car.z, racer.index).offset) < 2)
   run(3)

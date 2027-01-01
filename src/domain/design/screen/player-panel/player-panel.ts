@@ -73,7 +73,7 @@ export function createPlayerPanel(player: number) {
     const percent = Math.round(state.players[player].autopilot * 100), hands = state.controls.seats[player] === null ? SLIDER_KEYS[player] : ['R ◀', '▶ R']
     text(help, percent ? percent + '%' : 'off'); autopilot.style.setProperty('--share', percent + '%'); const { least, most } = games.autopilotLimits(state.series); autopilot.style.setProperty('--least', least * 100 + '%'); autopilot.style.setProperty('--most', most * 100 + '%'); helpKeys.forEach((key, i) => text(key, hands[i]))
     const since = state.seconds, go = state.phase === 'race' && since < 1.1
-    text(big, state.phase === 'countdown' ? String(Math.ceil(state.countdown)) : go ? 'GO!' : racer.finished !== null ? state.qualifying ? state.qualifying.board === null ? 'Lap done!' : '' : 'Finished!' : '')
+    text(big, state.briefing ? '' : state.phase === 'countdown' ? String(Math.ceil(state.countdown)) : go ? 'GO!' : racer.finished !== null ? state.qualifying ? state.qualifying.board === null ? 'Lap done!' : '' : 'Finished!' : '')
     big.dataset.size = racer.finished !== null ? 'small' : ''
     if (state.phase === 'countdown') big.style.scale = String(1 + 0.35 * (state.countdown - Math.floor(state.countdown)))
     else big.style.scale = '1'

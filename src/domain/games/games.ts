@@ -45,6 +45,8 @@ export const LANE_STEERING: Partial<Record<SeriesName, typeof nascar.laneSteerin
 export const DUELS: Partial<Record<SeriesName, typeof formula.overtaking>> = { formula: formula.overtaking }
 export type Duel = formula.overtaking.Duel
 export const createDuel = (): Duel => formula.overtaking.create()
+/** Games that explain the buttons before the start. */
+export const BRIEFING: Partial<Record<SeriesName, typeof formula.BRIEFING>> = { formula: formula.BRIEFING }
 /** Games with other drivers who really race, and count for the places. */
 export const FIELD: Partial<Record<SeriesName, typeof formula.field>> = { formula: formula.field }
 export type Competitor = formula.field.Competitor

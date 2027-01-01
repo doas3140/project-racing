@@ -16,6 +16,9 @@ import type { Button } from './buttons.ts'
 /** autopilot: how much the car helps with steering, from 0 to 1. steering: where the player wants to drive, in games where the car steers itself. duel: how the player overtakes, in games where the car drives itself. */
 export type Player = { autopilot: number, driver: Driver, car: cars.Car, racer: race.Racer, pit: pitStop.PitStop, pocket: items.Pocket, steering: games.Steering, duel: games.Duel }
 
+/** A part of a race with its own controls. */
+export type Part = 'qualifying' | 'race'
+
 /**
  * Everything that changes while you play. It is plain data without any code in it,
  * so the code can be replaced while the game keeps going from exactly the same moment.
@@ -27,6 +30,8 @@ export type State = {
   brightness: number         // of the whole picture, from 0 to 1
   wantsFullScreen: boolean   // someone pressed the button, and the screen did not change yet
   countdown: number          // seconds until the start
+  briefing: { part: Part, ready: boolean[] } | null   // everybody reads what the buttons do, and the start waits
+  knows: Part[]              // what they read already
   seconds: number            // since the start
   leftover: number           // time that did not fill a whole step yet
   watch: boolean             // the computer drives for both players, and everybody watches
@@ -59,7 +64,7 @@ export const racers = (state: Pick<State, 'players' | 'field' | 'rivals'>) => [.
 export const backRow = (name: games.SeriesName) => games.RIVALS[name]?.COUNT ?? 0
 
 export const create = (track: Track, name: games.SeriesName = 'formula'): State => ({
-  phase: 'menu', paused: false, totalLaps: 5, series: name, selected: 'play', brightness: 0.75, wantsFullScreen: false, countdown: 0, seconds: 0, leftover: 0, watch: false, computers: [null, null], championship: null,
+  phase: 'menu', paused: false, totalLaps: 5, series: name, selected: 'play', brightness: 0.75, wantsFullScreen: false, countdown: 0, briefing: null, knows: [], seconds: 0, leftover: 0, watch: false, computers: [null, null], championship: null,
   items: items.create(), traffic: createTraffic(track, name), field: createField(track, name), rivals: createRivals(track, name), qualifying: null, emergencies: games.createEmergencies(),
   players: [createPlayer(track, 0, 'penguin', name, undefined, backRow(name)), createPlayer(track, 1, 'polar-bear', name, undefined, backRow(name) + 1)],
   conditions: conditions.create(games.SERIES[name].climate), controls: controls.create(),

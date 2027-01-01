@@ -2,12 +2,12 @@
 
 Status: in the game.
 
-The car steers and brakes for you. You pick your moment.
+The car takes the corners for you. You hold the gas, pick your side and press boost.
 
 ## How it works now
 
 - Stay close behind a car in its slipstream to fill the charge. Away from it, charge slowly drains.
-- With at least 30% charge, hold the stick to one side behind a rival. You pull out, get more power and brake later.
-- Press RB to boost anywhere, even to get away. Press again to save charge.
+- The stick moves the car left or right on the road, and it stays there. Without gas the car slows down.
+- Only the button starts a boost: RB, Space or Enter. It gives more power and later braking. Press again to save charge.
 - Each pass gives some charge back. Pass again within 9 seconds to keep the streak going.
 - In clean air you can take corners a little faster.

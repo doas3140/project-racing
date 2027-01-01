@@ -16,6 +16,7 @@ import * as style from '../art-style/cartoon-kart/api.ts'
 import * as cameras from '../camera/api.ts'
 import type { Quality } from '../quality/quality.ts'
 import * as conditionsBar from './conditions-bar/api.ts'
+import * as briefings from './briefing/api.ts'
 import * as duelPanel from './duel-panel/api.ts'
 import * as emergencySign from './emergency-sign/api.ts'
 import * as fpsCounter from './fps-counter/api.ts'
@@ -47,6 +48,7 @@ export function createScreen(track: Track, name: games.SeriesName, press: (butto
   const guides = games.SERIES[name].navigation ? panels.map((panel, i) => { const guide = navigation.createNavigation(track, i); panel.root.append(guide.root); return guide }) : []
   const gauges = games.LANE_STEERING[name] ? panels.map((panel, i) => { const gauge = turnGauge.createTurnGauge(track, i); panel.root.append(gauge.root); return gauge }) : []
   const duels = games.DUELS[name] ? panels.map((panel, i) => { const duel = duelPanel.createDuelPanel(track, i); panel.root.append(duel.root); return duel }) : []
+  const cards = games.BRIEFING[name] ? panels.map((panel, i) => { const card = briefings.createBriefing(i); panel.root.append(card.root); return card }) : []
   const board = qualifyingBoard.createQualifyingBoard()
   bar.root.hidden = signs.length > 0 || games.SERIES[name].climate === 'steady'
   race.append(...panels.map(panel => panel.root), split, bar.root, board.root)
@@ -200,6 +202,7 @@ export function createScreen(track: Track, name: games.SeriesName, press: (butto
       guides[i]?.update(state)
       gauges[i]?.update(state)
       duels[i]?.update(state)
+      cards[i]?.update(state)
     })
   }
   function dispose() {

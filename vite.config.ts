@@ -12,6 +12,7 @@ const controllerCheck: Plugin = {
 }
 
 export default defineConfig({
+  base: './',                                                                // The game works at any address, also in a folder
   plugins: [controllerCheck],
   server: { port: 5200, strictPort: true },
   preview: { port: 5201, strictPort: true },

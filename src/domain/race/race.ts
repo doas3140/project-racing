@@ -1,6 +1,6 @@
 import * as map from '../map/api.ts'
 
-export const COUNTDOWN_SECONDS = 5
+export const COUNTDOWN_SECONDS = 5, ROLLING_COUNTDOWN_SECONDS = 3
 /** After the first player finishes, the other one has this long. */
 export const WAIT_SECONDS = 90
 /** When only the computer still drives, nobody wants to wait that long. */

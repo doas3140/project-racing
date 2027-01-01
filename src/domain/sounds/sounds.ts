@@ -71,7 +71,7 @@ function listen(context: AudioContext) {
       buttons = down
     }
     celebrate(state.phase === 'results')
-    const count = state.phase === 'countdown' ? Math.ceil(state.countdown) : 0
+    const count = state.phase === 'countdown' && !state.briefing ? Math.ceil(state.countdown) : 0
     if (context.state !== 'running' || document.hidden || state.paused || state.phase === 'menu' || state.phase === 'results') {
       if (state.phase === 'menu' || state.phase === 'results') previous = undefined
       else if (document.hidden || state.paused) previous = count

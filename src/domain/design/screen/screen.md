@@ -26,6 +26,7 @@ How the game is laid out on the TV. Part of [design](../design.md).
 - [Conditions bar](conditions-bar/conditions-bar.md): the shared strip on top, always visible
 - [Player panel](player-panel/player-panel.md): place, lap, times, tires and speed
 - [Navigation](navigation/navigation.md): a compass and a close map, only in Dakar
+- [Briefing](briefing/briefing.md): what the buttons do, before the start, only in Formula
 - [Duel panel](duel-panel/duel-panel.md): the charge and the free side for overtaking, only in Formula
 - [Qualifying board](qualifying-board/qualifying-board.md): who starts where, only in Formula
 - [Emergency sign](emergency-sign/emergency-sign.md): only in NASCAR, in place of the conditions bar

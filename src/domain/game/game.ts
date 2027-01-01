@@ -16,7 +16,7 @@ import * as computerDriver from '../race/computer-driver/api.ts'
 import * as games from '../games/api.ts'
 import * as traffic from '../race/traffic/api.ts'
 import * as buttons from './buttons.ts'
-import { backRow, createField, createRivals, createPlayer, createTraffic, type Player, type State } from './state.ts'
+import { backRow, createField, createRivals, createPlayer, createTraffic, type Part, type Player, type State } from './state.ts'
 
 /** The game always moves in steps of this many seconds, so it plays the same on every screen. */
 export const STEP = 1 / 120
@@ -36,7 +36,7 @@ function lineUp(state: State, track: map.Track, slots?: number[]) {
   state.traffic = createTraffic(track, state.series)
   state.emergencies = games.createEmergencies()
   state.conditions = conditions.create(games.SERIES[state.series].climate)
-  state.seconds = 0; state.leftover = 0; state.paused = false
+  state.seconds = 0; state.leftover = 0; state.paused = false; state.briefing = null
 }
 /** After a race that everybody watched, the next one is to watch too. Only the menu ends that. slots: the grid after the qualifying, where the weather stays as it is. */
 export function start(state: State, track: map.Track, slots?: number[]) {
@@ -61,10 +61,19 @@ export function begin(state: State, track: map.Track) {
     Object.assign(car, place, { speed, vx: Math.sin(place.heading) * speed, vz: Math.cos(place.heading) * speed })
     Object.assign(racer, { along: -meters, index: map.locate(track, place.x, place.z, -1).index })
   }
-  state.phase = 'race'
+  state.countdown = race.ROLLING_COUNTDOWN_SECONDS
+  state.phase = 'countdown'
+  brief(state, 'qualifying')
+}
+// Shows what the buttons do, and waits until everybody is ready. Once for each part, until somebody opens the menu.
+function brief(state: State, part: Part) {
+  if (!games.BRIEFING[state.series] || state.knows.includes(part)) return
+  const ready = state.computers.map(Boolean)
+  if (ready.every(Boolean)) return
+  state.knows.push(part); state.briefing = { part, ready }
 }
 export function openMenu(state: State, track: map.Track) {
-  state.watch = false; state.championship = null
+  state.watch = false; state.championship = null; state.knows = []
   lineUp(state, track)
   controls.forgetTaps(state.controls)
   state.phase = 'menu'
@@ -132,6 +141,7 @@ export function update(state: State, track: map.Track, elapsed: number) {
   if (state.paused) return useMenu(state, track)
   state.selected = null
   state.leftover += Math.min(elapsed, 0.1)
+  if (state.leftover < STEP) return                                          // A fast screen draws more often than the game moves. Presses wait for the next step
   while (state.leftover >= STEP) {
     state.leftover -= STEP
     step(state, track, STEP)
@@ -148,6 +158,12 @@ export function step(state: State, track: map.Track, dt: number) {
     if (move) player.autopilot = games.limitAutopilot(state.series, player.autopilot + move * SLIDER_SPEED * dt)
   })
   if (state.phase === 'countdown') {
+    const { briefing } = state
+    if (briefing) {
+      briefing.ready = briefing.ready.map((ready, i) => controls.readyTapped(state.controls, i) || ready)
+      if (briefing.ready.every(Boolean)) state.briefing = null
+      return
+    }
     state.countdown -= dt
     if (state.countdown > 0) return
     state.phase = 'race'
@@ -174,7 +190,7 @@ export function step(state: State, track: map.Track, dt: number) {
   const wishes = players.map((player, i) => computers[i] && duels ? duels.think(player.duel, all[i], player.racer.index, racing, track, needsStop(player) && player.pit.near) : computers[i]
     ? computerDriver.drive(computers[i], player, everyone.filter(car => car !== player.car), players[1 - i].racer.along - player.racer.along, player.pocket.holding || !games.SERIES[state.series].boxes ? null : items.nextBox(state.items, track, player.racer.along, computers[i].lane), seen[i], emergencies && now ? emergencies.roadAhead(now, player.racer.along, careful(player), road, track) : road, state.seconds, dt, computerStops(player, i), sides[i])
     : controls.pedals(state.controls, i))
-  if (duels) players.forEach(({ duel, racer }, i) => duels.use(duel, !computers[i] && racer.finished === null && controls.itemTapped(state.controls, i), dt))
+  if (duels) players.forEach(({ duel, racer }, i) => duels.use(duel, racer.finished === null && (computers[i] ? duels.wantsBoost(duel, all[i], racer.index, racing, track) : controls.itemTapped(state.controls, i)), dt))
   const pedals = wishes.map((wish, i) => {
     const player = players[i], side = sides[i], burst = !!wear?.isBurst(player.car)
     // With a burst tire there is only one way: slowly, and right into the pits
@@ -266,7 +282,7 @@ function qualify(state: State, session: games.Qualifying, track: map.Track, dt: 
     rescue(player, track, pedals[i], dt)
   })
   const qualifying = games.QUALIFYING[state.series]!, skip = !driving && controls.menuMove(state.controls).press
-  if (qualifying.update(session, state.seconds, skip, dt)) start(state, track, qualifying.slots(session))
+  if (qualifying.update(session, state.seconds, skip, dt)) { start(state, track, qualifying.slots(session)); brief(state, 'race') }
 }
 
 // The closest one that is further.

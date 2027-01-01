@@ -6,7 +6,7 @@ import { count, create, drive, use } from './overtaking.ts'
 
 const track = games.MAPS.circuit.create()
 
-test('charge fills close behind a car and pulling out spends it', () => {
+test('charge fills close behind a car, the stick moves the car, and only the button boosts', () => {
   const { players, conditions } = game.create(track), duel = create()
   const me = { car: players[0].car, along: 100, offset: 0 }
   const other = { car: players[1].car, along: 90, offset: 0 }
@@ -22,8 +22,12 @@ test('charge fills close behind a car and pulling out spends it', () => {
   for (let i = 0; i < 5 / game.STEP; i++) step()
   assert.equal(duel.charge, 1)
   assert.equal(duel.boosting, false)
-  step(-1)
-  assert.ok(duel.boosting && duel.lane! < 0)
+  for (let i = 0; i < 0.3 / game.STEP; i++) step(-1)
+  const lane = duel.lane!
+  assert.ok(!duel.boosting && lane < -1)
+  step()
+  assert.equal(duel.lane, lane)                                              // It stays there
+  use(duel, true, game.STEP)
   use(duel, false, game.STEP)
   assert.ok(duel.charge < 1)
 })
@@ -70,9 +74,32 @@ test('a rival going into the pits and coming out behind is no pass', () => {
   assert.equal(duel.charge, 0)
 })
 
-test('a boost that the player stops stays saved until the stick is let go', () => {
-  const duel = create()
-  duel.charge = 1; duel.boosting = true
-  use(duel, true, 1 / 120)
-  assert.deepEqual([duel.boosting, duel.saved, duel.charge], [false, true, 1])
+test('without gas the car does not go', () => {
+  const { players, conditions } = game.create(track), me = { car: players[0].car, along: 100, offset: 0 }
+  const gas = (wish: number) => drive(create(), me, 0, { gas: wish, brake: 0, steer: 0 }, [me], track, conditions.road, false, game.STEP).gas
+  assert.deepEqual([gas(0), gas(1)], [0, 1])
+})
+
+test('the start waits until both players know the buttons, and only once', () => {
+  const state = game.create(track), step = (...taps: string[]) => { state.controls.taps.push(...taps); game.step(state, track, game.STEP); state.controls.taps.length = 0 }
+  game.press(state, track, 'play')
+  for (let i = 0; i < 1000; i++) step()
+  assert.deepEqual([state.phase, state.briefing?.part], ['countdown', 'qualifying'])
+  step('Space'); assert.deepEqual(state.briefing?.ready, [true, false])
+  step('Enter'); assert.equal(state.briefing, null)
+  for (let i = 0; i < 4 / game.STEP; i++) step()
+  assert.equal(state.phase, 'race')
+  state.qualifying!.board = 0; step()
+  assert.deepEqual(state.briefing, { part: 'race', ready: [false, false] })
+  const { taps } = state.controls                                            // On a fast screen a press waits for the next step
+  state.controls.controllersOn = false
+  state.leftover = 0; taps.push('Space', 'Enter')
+  game.update(state, track, game.STEP / 2)
+  assert.ok(state.briefing && taps.length === 2)
+  game.update(state, track, game.STEP)
+  assert.equal(state.briefing, null)
+  game.press(state, track, 'play')
+  assert.equal(state.briefing, null)
+  game.press(state, track, 'watch')
+  assert.equal(state.briefing, null)
 })
