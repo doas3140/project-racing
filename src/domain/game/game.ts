@@ -138,10 +138,11 @@ export function step(state: State, track: map.Track, dt: number) {
   // For the computer, an emergency is like rocks on the road
   const seen = players.map(({ racer }) => emergencies && now ? { ...track, rocks: emergencies.obstacles(now, racer.along, track) } : track)
   const wear = games.TIRE_WEAR[state.series], metersLeft = (player: Player) => track.lap * games.laps(state.series, state.totalLaps) - player.racer.along
+  const computerStops = (player: Player, i: number) => wear?.computerStops(player.car, computers[i]!.luck, metersLeft(player), track)
   const careful = (player: Player) => player.pit.plan === 'careful'
   const lanes = games.LANE_STEERING[state.series], roadFor = (player: Player) => emergencies && now ? { ...road, wetness: Math.max(road.wetness, emergencies.wetness(now, player.racer.along, careful(player), track)) } : road
   const wishes = players.map((player, i) => computers[i]
-    ? computerDriver.drive(computers[i], player, everyone.filter(car => car !== player.car), players[1 - i].racer.along - player.racer.along, player.pocket.holding ? null : items.nextBox(state.items, track, player.racer.along, computers[i].lane), seen[i], emergencies && now ? emergencies.roadAhead(now, player.racer.along, careful(player), road, track) : road, state.seconds, dt, wear?.computerStops(player.car, computers[i].luck, metersLeft(player), track))
+    ? computerDriver.drive(computers[i], player, everyone.filter(car => car !== player.car), players[1 - i].racer.along - player.racer.along, player.pocket.holding ? null : items.nextBox(state.items, track, player.racer.along, computers[i].lane), seen[i], emergencies && now ? emergencies.roadAhead(now, player.racer.along, careful(player), road, track) : road, state.seconds, dt, computerStops(player, i))
     : controls.pedals(state.controls, i))
   const pedals = wishes.map((wish, i) => {
     const player = players[i], burst = !!wear?.isBurst(player.car)
@@ -156,7 +157,8 @@ export function step(state: State, track: map.Track, dt: number) {
   players.forEach((player, i) => {
     const { pit, car, racer } = player
     if (racer.finished !== null) { if (pit.lane) pitStop.leave(pit); pit.near = false; return }
-    pitStop.enter(pit, track, car, racer.index, racer.laps.length + 1 >= games.laps(state.series, state.totalLaps) || (!!wear && !wear.worthIt(car)), !lanes || !!computers[i] || lanes.wantsPits(player.steering, track))
+    pitStop.enter(pit, track, car, racer.index, racer.laps.length + 1 >= games.laps(state.series, state.totalLaps) || (!!wear && !wear.worthIt(car)), // Nobody slides into the pits by accident
+      computers[i] ? computerStops(player, i) ?? true : !lanes || lanes.wantsPits(player.steering, track))
     pitStop.drive(pit, track, car, i, !wear, dt)
     if (!pit.lane && car.wrecked === 0) wear?.update(car, track, dt)
   })
@@ -192,7 +194,10 @@ export function step(state: State, track: map.Track, dt: number) {
   const people = players.filter((_, i) => !computers[i]), last = people.length ? Math.max(...people.map(player => player.racer.finished ?? Infinity)) : Infinity
   if (players.every(player => player.racer.finished !== null && state.seconds - player.racer.finished > 3) || state.seconds - first > race.WAIT_SECONDS || state.seconds - last > race.WAIT_FOR_COMPUTER) {
     state.phase = 'results'
-    if (state.championship) championship.addRace(state.championship, players.map(player => player.racer))
+    if (state.championship) {
+      const racers = players.map(player => player.racer)
+      championship.addRace(state.championship, racers, games.STAGES[state.series]?.points(racers, games.laps(state.series, state.totalLaps)))
+    }
   }
 }
 

@@ -30,8 +30,8 @@ export const lapsLeft = ({ wear }: Car) => Math.max(0, 1 - wear) * LAPS
 export const almostGone = ({ wear }: Car) => wear > ALMOST_GONE
 /** Is there anything for the crew to do? */
 export const worthIt = ({ wear, damage }: Car) => wear > WORTH_IT || damage > DAMAGED
-/** Does a computer stop now? They don't all stop on the same lap, but always before a tire bursts, and never when their tires last until the finish. */
+/** Does a computer stop now? They don't all stop on the same lap, but early enough for a second try when another car is in the way, and never when their tires last until the finish. */
 export function computerStops(car: Car, luck: number, metersLeft: number, track: Track) {
   const left = lapsLeft(car), needed = metersLeft / track.lap + 0.15
-  return needed > left && (left < 1.25 || car.wear > 0.5 + 0.3 * luck)
+  return needed > left && (left < 1.75 || car.wear > 0.5 + 0.3 * luck)
 }

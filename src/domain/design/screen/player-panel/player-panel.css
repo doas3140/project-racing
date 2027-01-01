@@ -1,7 +1,7 @@
 .player-panel { position: absolute; top: 0; bottom: 0; width: 50%; color: #fff; } .player-panel:nth-of-type(2) { left: 50%; }
 .outlined, .who .place, .laps, .speed, .big, .notice { paint-order: stroke fill; -webkit-text-stroke: .22em var(--navy); font-weight: 700; }
 .who { position: absolute; left: 1.4em; top: 10.8em; display: flex; align-items: flex-end; } .face { width: 6.4em; } .who svg { display: block; } .who .place { font-size: 3.6em; margin-left: -.35em; line-height: .9; }
-.laps { position: absolute; right: 1.6em; top: 10.9em; text-align: right; } .laps strong { font-size: 2.6em; display: block; line-height: 1.1; } .lap-time { font-size: 2em; font-variant-numeric: tabular-nums; } .last { font-size: 1.25em; font-variant-numeric: tabular-nums; }
+.laps { position: absolute; right: 1.6em; top: 10.9em; text-align: right; } .laps strong { font-size: 2.6em; display: block; line-height: 1.1; } .lap-time { font-size: 2em; font-variant-numeric: tabular-nums; } .stage { font-size: 1.25em; } .last { font-size: 1.25em; font-variant-numeric: tabular-nums; }
 .speed { position: absolute; right: 1.6em; bottom: 1em; font-size: 1.3em; } .speed strong { font-size: 2.6em; font-variant-numeric: tabular-nums; }
 .tire { position: absolute; left: 1.4em; bottom: 1.2em; display: flex; align-items: center; gap: .7em; background: var(--cream); color: var(--navy); border: .24em solid var(--navy); border-radius: 2em; padding: .45em 1.1em .45em .5em; } .tire span { font-size: 1.4em; }
 .tire i, .options i { display: block; width: 2.2em; aspect-ratio: 1; border-radius: 50%; border: .5em solid var(--navy); background: radial-gradient(circle, var(--cream) 38%, var(--tire) 42%); }

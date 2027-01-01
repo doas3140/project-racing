@@ -11,9 +11,9 @@ test('the last race counts double, and the leader can still change there', () =>
   const now = championship.create(), red = [racer(100, [50, 50]), racer(101, [51, 50.5])], blue = [red[1], red[0]]
   championship.addRace(now, red); championship.nextRace(now)
   championship.addRace(now, red); championship.nextRace(now)
-  assert.deepEqual([now.points, championship.leader(now), championship.isOver(now)], [[24, 12], 0, false])
+  assert.deepEqual([now.points, championship.leader(now), championship.isOver(now)], [[112, 70], 0, false])
   championship.addRace(now, blue)
-  assert.deepEqual([now.points, championship.isOver(now)], [[36, 36], true])
+  assert.deepEqual([now.points, championship.isOver(now)], [[182, 182], true])
   assert.equal(championship.leader(now), 1)                                    // The same points, so the last race decides
 })
 

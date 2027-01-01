@@ -33,7 +33,12 @@ export function createResults() {
     root.querySelector('p')!.textContent = (gap === null ? '' : 'By ' + gap.toFixed(2) + ' seconds. ') + (Number.isFinite(fastest) ? 'Fastest ' + word.toLowerCase() + ': ' + drivers.NAMES[players.find(p => race.bestLap(p.racer) === fastest)!.driver] + ', ' + race.showTime(fastest) : '')
     const way = buttons.onward(state)
     for (const button of onward) button.hidden = button.dataset.press !== way
-    points.hidden = !cup
+    const stages = games.STAGES[name], racers = players.map(p => p.racer)
+    points.hidden = !cup && !stages
+    if (!cup && stages) {
+      const more = stages.points(racers, laps)
+      points.innerHTML = '<h3>' + games.SERIES[name].title + ' points</h3>' + championship.racePoints(racers).map(({ place, fastestLap }, i) => '<span style="--player:' + PLAYER_COLORS[i] + '"><b>' + (place + more[i] + fastestLap) + '</b> ' + drivers.NAMES[players[i].driver] + ' <small class="parts">Race ' + place + ', stages ' + more[i] + (fastestLap ? ', fastest lap ' + fastestLap : '') + '</small></span>').join('')
+    }
     if (cup) points.innerHTML = '<h3>' + label(cup) + '</h3>' + players.map((p, i) => '<span style="--player:' + PLAYER_COLORS[i] + '"><b>' + cup.points[i] + '</b> ' + drivers.NAMES[p.driver] + ' <small>+' + cup.added[i] + '</small></span>').join('') + (cup.round === championship.RACES - 2 ? '<p>The last race counts double!</p>' : '')
     // A race with many laps gets two columns
     const columns = laps > ONE_COLUMN ? 2 : 1, rows = Math.ceil(laps / columns), line = (cells: (column: number) => string) => '<tr>' + Array.from({ length: columns }, (_, column) => cells(column)).join('') + '</tr>'

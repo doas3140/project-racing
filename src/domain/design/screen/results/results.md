@@ -8,6 +8,7 @@ Every lap of both players next to each other after the race.
 
 - Winner: who won, and by how many seconds
 - Laps: all lap times. The fastest one is yellow
+- Points: in NASCAR and in a championship, with where they came from
 - Next: race again or go back to the menu, also with the controller
 
 ## Open questions

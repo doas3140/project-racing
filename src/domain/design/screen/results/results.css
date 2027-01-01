@@ -3,3 +3,6 @@
 .dialog.results { place-items: center end; padding-right: 4%; background: none; }
 .points { display: grid; grid-template-columns: 1fr 1fr; gap: .4em 1em; } .points h3, .points p { grid-column: 1 / -1; margin: 0; font-size: 1.5em; } .points p { color: #d5401f; font-weight: 700; }
 .points span { font-size: 1.4em; border: .16em solid var(--navy); border-top: .5em solid var(--player); border-radius: .6em; padding: .2em .6em .35em; background: #fff8e6; } .points b { display: block; font-size: 2em; line-height: 1.1; } .points small { color: #1c7c3a; font-weight: 700; font-size: 1em; }
+
+/* Where the points came from. It must not make the card wider, or the card covers the podium */
+.points .parts { display: block; width: 0; min-width: 100%; font-size: .8em; line-height: 1.25; }
