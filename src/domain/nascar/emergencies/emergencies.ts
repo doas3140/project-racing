@@ -18,7 +18,7 @@ export type Emergencies = { wait: number, seconds: number, now: Emergency | null
 const PACE_CAR_METERS = 1300
 const FIRST_SECONDS = 9, PAUSE = [6, 12] as const, LONGEST = 75
 /** A new one is at least this many meters in front of every player, so nobody drives into it without a warning. */
-const FAR = 520, BEHIND = 120, WARN = 430
+const FAR = 350, BEHIND = 90, WARN = 290
 /** Slower than this, in meters per second, nobody spins on fuel. */
 const SLOW = 15
 /** How wet the road is under a burst pipe, also for somebody who is careful. */

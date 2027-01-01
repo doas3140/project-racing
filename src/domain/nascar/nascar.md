@@ -2,6 +2,7 @@
 
 The pack and contact: heavy, very fast cars on an oval.
 
+- Laps are short, about 20 seconds, so a race has 10 or 20 of them
 - [Tires wear out](tire-wear/tire-wear.md), so you need a pit stop in the middle of the race
 - The weather stays the same. [Emergencies](emergencies/emergencies.md) make you decide
 - After a crash the [pace car](emergencies/pace-car/pace-car.md) brings everybody together

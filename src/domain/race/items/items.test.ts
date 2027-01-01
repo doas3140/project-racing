@@ -45,7 +45,7 @@ test('NASCAR boxes: a repair only for a broken car, and a parachute that slows t
   for (const { car } of state.players) Object.assign(car, { vx: Math.sin(car.heading) * 55, vz: Math.cos(car.heading) * 55, speed: 55 })
   state.controls.held.KeyW = state.controls.held.ArrowUp = true
   red.pocket.holding = 'parachute'; items.use(red.pocket, state.items, red.car, track, blue)
-  for (let i = 0; i < 120 * 3; i++) game.step(state, track, game.STEP)
-  console.log('after 3 seconds: free', Math.round(red.car.speed * 3.6), 'km/h, with a parachute', Math.round(blue.car.speed * 3.6))
+  for (let i = 0; i < 120 * 1.6; i++) game.step(state, track, game.STEP)
+  console.log('after 1.6 seconds: free', Math.round(red.car.speed * 3.6), 'km/h, with a parachute', Math.round(blue.car.speed * 3.6))
   assert.ok(blue.car.speed < red.car.speed * 0.8 && blue.car.speed > 20)
 })

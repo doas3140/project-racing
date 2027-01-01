@@ -11,8 +11,9 @@ import type { Choice } from '../race/pit-stop/api.ts'
 export type MapName = 'circuit' | 'oval' | 'desert'
 /** autopilot: how much it helps at the start, from 0 to 1. choices: what you can choose after every lap, or before an emergency.
  * parts: a race from A to B is driven once, and has this many parts instead of laps.
+ * lapsTimes: short laps, so there are this many times more of them than the menu says for other races.
  * traffic: computer cars drive on the track too. boxes: what is in the surprise boxes, if it is special. navigation: you can get lost, so there is a compass and a map. */
-export type Series = { title: string, map: MapName, car: CarKind, autopilot: number, climate: Climate, choices: readonly Choice[], parts?: number, traffic?: boolean, boxes?: Boxes, navigation?: boolean }
+export type Series = { title: string, map: MapName, car: CarKind, autopilot: number, climate: Climate, choices: readonly Choice[], parts?: number, lapsTimes?: number, traffic?: boolean, boxes?: Boxes, navigation?: boolean }
 export type SeriesName = 'formula' | 'nascar' | 'dakar'
 
 /** The three games. This directory is the only place that knows all of them. */
@@ -30,7 +31,7 @@ export const EMERGENCIES: Partial<Record<SeriesName, typeof nascar.emergencies>>
 export const TIRE_WEAR: Partial<Record<SeriesName, typeof nascar.tireWear>> = { nascar: nascar.tireWear }
 
 /** How many laps or parts a race has. chosen: the laps from the menu. */
-export const laps = (name: SeriesName, chosen: number) => SERIES[name].parts ?? chosen
+export const laps = (name: SeriesName, chosen: number) => SERIES[name].parts ?? chosen * (SERIES[name].lapsTimes ?? 1)
 /** What one of them is called. */
 export const lapWord = (name: SeriesName) => SERIES[name].parts ? 'Part' : 'Lap'
 

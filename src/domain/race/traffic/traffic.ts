@@ -10,10 +10,10 @@ import * as race from '../api.ts'
 /** A car that the computer drives. lane: meters to the right of the middle. pace: how fast it likes to go, in meters per second. */
 export type Rival = { car: cars.Car, racer: race.Racer, lane: number, pace: number }
 
-/** Every pack drives close together, so one crash can become a big one. Each car: meters behind the first one, and its lane. */
+/** Every pack drives close together, so one crash can become a big one. from: which part of the lap the pack starts at. Each car: meters behind the first one, and its lane. */
 const PACKS = [
-  { from: 170, pace: 52, cars: [[0, -3.2], [4, 0.9], [13, -3.6], [17, 0.5]] },
-  { from: 1180, pace: 55, cars: [[0, 1.8], [5, -2.2], [14, 1.4]] },
+  { from: 0.13, pace: 45, cars: [[0, -3.2], [4, 0.9], [13, -3.6], [17, 0.5]] },
+  { from: 0.6, pace: 48, cars: [[0, 1.8], [5, -2.2], [14, 1.4]] },
 ] as const
 export const COUNT = PACKS.reduce((sum, pack) => sum + pack.cars.length, 0)
 /** They see a slower car this many meters ahead, but a spinning one much later. That makes the pile-ups. */
@@ -21,7 +21,7 @@ const SEES = 34, SEES_CRASH = 12, SAME_LANE = 2.7, STUCK_SECONDS = 2.5, FREE_SPA
 
 export function create(track: map.Track, kind: CarKind): Rival[] {
   return PACKS.flatMap(pack => pack.cars.map(([back, lane]) => {
-    const along = pack.from - back, place = map.placeAt(track, along, lane)
+    const along = pack.from * track.length - back, place = map.placeAt(track, along, lane)
     const racer: race.Racer = { index: map.locate(track, place.x, place.z, -1).index, along, laps: [], lapStart: 0, finished: null, wrongWay: 0, stuck: 0 }
     return { car: cars.create(place.x, place.z, place.heading, kind), racer, lane, pace: pack.pace }
   }))

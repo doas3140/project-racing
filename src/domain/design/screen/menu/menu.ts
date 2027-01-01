@@ -50,7 +50,7 @@ export function createMenu() {
     root.querySelector<HTMLElement>('.laps-choice')!.hidden = !!games.SERIES[chosen].parts
     peopleButtons.forEach((button, i) => { button.ariaPressed = String(alone === (i === 0)) })
     raceButtons.forEach(button => { button.ariaPressed = String(button.dataset.press === chosen) })
-    lapButtons.forEach((button, i) => { button.ariaPressed = String(LAPS[i] === totalLaps) })
+    lapButtons.forEach((button, i) => { button.ariaPressed = String(LAPS[i] === totalLaps); button.textContent = String(games.laps(chosen, LAPS[i])) })
   }
   return { root, update }
 }

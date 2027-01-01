@@ -12,6 +12,9 @@ import { PLAYER_COLORS } from '../player-panel/api.ts'
 const label = (now: championship.Championship) => championship.isOver(now) ? 'Final points' : 'Points after race ' + (now.round + 1) + ' of ' + championship.RACES
 
 /** Every lap of both players next to each other. The fastest lap of the race is marked. */
+/** More laps than this are shown in two columns next to each other. */
+const ONE_COLUMN = 10
+
 export function createResults() {
   const root = document.createElement('div')
   root.className = 'dialog results'
@@ -21,7 +24,7 @@ export function createResults() {
   function update(state: State) {
     const { players, totalLaps, series: name, championship: cup } = state
     const laps = games.laps(name, totalLaps), word = games.lapWord(name)
-    const now = JSON.stringify([name, players.map(p => [p.driver, p.racer.laps]), cup])
+    const now = JSON.stringify([name, players.map(p => [p.driver, p.racer.laps]), cup, innerWidth, innerHeight])
     if (now === shown) return
     shown = now
     const [first, second] = race.order(players.map(p => p.racer)), winner = players[first], fastest = Math.min(...players.map(p => race.bestLap(p.racer) ?? Infinity))
@@ -32,9 +35,20 @@ export function createResults() {
     for (const button of onward) button.hidden = button.dataset.press !== way
     points.hidden = !cup
     if (cup) points.innerHTML = '<h3>' + label(cup) + '</h3>' + players.map((p, i) => '<span style="--player:' + PLAYER_COLORS[i] + '"><b>' + cup.points[i] + '</b> ' + drivers.NAMES[p.driver] + ' <small>+' + cup.added[i] + '</small></span>').join('') + (cup.round === championship.RACES - 2 ? '<p>The last race counts double!</p>' : '')
-    root.querySelector('thead')!.innerHTML = '<tr><th></th>' + players.map((p, i) => '<th><div class="face">' + drivers.face(p.driver, PLAYER_COLORS[i]) + '</div>' + drivers.NAMES[p.driver] + '</th>').join('') + '</tr>'
-    root.querySelector('tbody')!.innerHTML = Array.from({ length: laps }, (_, lap) => '<tr><th>' + word + ' ' + (lap + 1) + '</th>' + players.map(p => '<td' + (p.racer.laps[lap] === fastest ? ' class="best"' : '') + '>' + race.showTime(p.racer.laps[lap] ?? null) + '</td>').join('') + '</tr>').join('')
-      + '<tr class="total"><th>Total</th>' + players.map(p => '<td>' + race.showTime(p.racer.finished) + '</td>').join('') + '</tr>'
+    // A race with many laps gets two columns
+    const columns = laps > ONE_COLUMN ? 2 : 1, rows = Math.ceil(laps / columns), line = (cells: (column: number) => string) => '<tr>' + Array.from({ length: columns }, (_, column) => cells(column)).join('') + '</tr>'
+    root.querySelector('thead')!.innerHTML = line(() => '<th></th>' + players.map((p, i) => '<th><div class="face">' + drivers.face(p.driver, PLAYER_COLORS[i]) + '</div>' + drivers.NAMES[p.driver] + '</th>').join(''))
+    root.querySelector('tbody')!.innerHTML = Array.from({ length: rows }, (_, row) => line(column => {
+      const lap = row + column * rows
+      return lap >= laps ? '<td></td>'.repeat(3) : '<th>' + word + ' ' + (lap + 1) + '</th>' + players.map(p => '<td' + (p.racer.laps[lap] === fastest ? ' class="best"' : '') + '>' + race.showTime(p.racer.laps[lap] ?? null) + '</td>').join('')
+    })).join('')
+      + '<tr class="total">' + '<td></td>'.repeat((columns - 1) * 3) + '<th>Total</th>' + players.map(p => '<td>' + race.showTime(p.racer.finished) + '</td>').join('') + '</tr>'
+    // The buttons must always be on the screen, so a card that is too high gets smaller
+    const card = root.firstElementChild as HTMLElement
+    card.style.zoom = '1'
+    const high = card.offsetHeight
+    if (high === 0) shown = ''                                                 // Not on the screen yet, so look again
+    else card.style.zoom = String(Math.min(1, innerHeight * 0.96 / high))
   }
   return { root, update }
 }

@@ -33,7 +33,7 @@ test('there is always a warning first, and time to decide', () => {
     stages[i] = fresh[i]
   }))
   console.log('warnings in 150 seconds', count, 'nearest', Math.round(least), 'm')
-  assert.ok(count >= 4 && least > 380)
+  assert.ok(count >= 4 && least > 250)
 })
 
 test('fuel spins you out, but not when you are careful, slow or on the free side', () => {
@@ -61,9 +61,9 @@ test('a broken car is solid, and being careful saves your car', () => {
 
 test('a plan ends behind the emergency', () => {
   const state = begin()
-  put(state, 0, 60, 7, 50); put(state, 1, 900, 0, 0)
-  state.emergencies.now = emergencies.make('fuel', 90, -1, track); state.emergencies.stages = ['warned', 'far']; state.players[0].pit.plan = 'push'
-  run(state, 3)
+  put(state, 0, 930, 7, 50); put(state, 1, 500, 0, 0)
+  state.emergencies.now = emergencies.make('fuel', 950, -1, track); state.emergencies.stages = ['warned', 'far']; state.players[0].pit.plan = 'push'
+  run(state, 2.5)
   assert.deepEqual([state.emergencies.stages[0], state.players[0].pit.plan], ['passed', null])
 })
 

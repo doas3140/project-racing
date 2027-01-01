@@ -29,25 +29,25 @@ test('a stop in the middle of the race is faster than old tires', () => {
   const [stops, never] = race([true, false])
   console.log('one stop', stops.seconds.toFixed(1), 's', stops.laps, 'on lap', stops.stoppedOnLap.join(), '| never', never.seconds.toFixed(1), 's', never.laps, '| laps left after each lap', never.left.join(' '))
   assert.equal(stops.stoppedOnLap.length, 1)
-  assert.ok(stops.stoppedOnLap[0] >= 3 && stops.stoppedOnLap[0] <= 4)
+  assert.ok(stops.stoppedOnLap[0] >= 5 && stops.stoppedOnLap[0] <= 7)
   assert.ok(never.stoppedOnLap.length === 0 && never.most > 1)
   assert.ok(stops.seconds < never.seconds - 4)
 })
 
 test('a long race needs more stops', () => {
   const [a, b] = race([true, true], 10)
-  console.log('10 laps, stops on laps', a.stoppedOnLap.join(), '|', b.stoppedOnLap.join())
+  console.log('20 laps, stops on laps', a.stoppedOnLap.join(), '|', b.stoppedOnLap.join())
   assert.ok(a.stoppedOnLap.length >= 2 && a.stoppedOnLap.length <= 4)
 })
 
 test('the crew does everything without a choice, and nobody is taken in with new tires', () => {
   const drive = (wear: number, damage: number) => {
     const state = game.create(track, 'nascar'); game.start(state, track); state.phase = 'race'; state.traffic = []; state.emergencies.wait = Infinity
-    const { car, racer, pit } = state.players[0], i = Math.round((track.length - 205) / track.step)
+    const { car, racer, pit } = state.players[0], i = Math.round((track.length - 88) / track.step)
     Object.assign(car, { x: track.x[i] - track.dz[i] * 12, z: track.z[i] + track.dx[i] * 12, heading: Math.atan2(track.dx[i], track.dz[i]), vx: track.dx[i] * 60, vz: track.dz[i] * 60, speed: 60, wear, damage })
     Object.assign(racer, { index: i, along: i * track.step })
     let inLane = false, chose = false
-    for (let k = 0; k < 120 * 22; k++) { game.step(state, track, game.STEP); inLane ||= pit.lane !== null; chose ||= pit.choosing > 0 }
+    for (let k = 0; k < 120 * 12; k++) { game.step(state, track, game.STEP); inLane ||= pit.lane !== null; chose ||= pit.choosing > 0 }
     return { inLane, chose, lane: pit.lane, wear: car.wear, damage: car.damage }
   }
   const old = drive(0.7, 0.4), fresh = drive(0.1, 0)

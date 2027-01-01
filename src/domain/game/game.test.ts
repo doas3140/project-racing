@@ -66,7 +66,7 @@ test('the oval is wide, only turns left, and stock cars can race on it', () => {
   game.start(state, easy)
   for (let steps = 0; state.phase !== 'results' && steps < 120 * 300; steps++) { drive(state, 0, 0.8, easy); drive(state, 1, 0.72, easy); game.step(state, easy, game.STEP) }
   for (const { racer } of state.players) console.log('oval laps', racer.laps.map(race.showTime).join('  '))
-  assert.deepEqual(state.players.map(player => player.racer.laps.length), [2, 2])
+  assert.deepEqual(state.players.map(player => player.racer.laps.length), [4, 4])
 })
 
 test('long cars touch at the nose and the tail, and fit side by side', () => {

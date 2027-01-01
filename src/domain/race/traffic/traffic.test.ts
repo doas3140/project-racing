@@ -35,8 +35,9 @@ test('ramming a pack makes a pile-up, and afterwards everybody drives again', ()
   const state = begin(); state.emergencies.wait = Infinity
   const { car, racer } = state.players[0], spun = new Set<number>()
   state.players[1].car.wrecked = 1e9
-  run(state, 16)                                                             // Now the pack is on the far straight
-  const last = state.traffic[2], along = last.racer.along - 20, place = map.placeAt(track, along, last.lane)
+  const last = state.traffic[2]
+  while (last.racer.along < track.length * 0.42) run(state, 0.1)              // Now the pack is on the far straight
+  const along = last.racer.along - 20, place = map.placeAt(track, along, last.lane)
   Object.assign(car, place, { vx: Math.sin(place.heading) * 84, vz: Math.cos(place.heading) * 84, speed: 84 })
   Object.assign(racer, { along, index: map.locate(track, place.x, place.z, -1).index })
   run(state, 6, () => state.traffic.forEach((rival, i) => { if (rival.car.spinning > 0) spun.add(i) }))

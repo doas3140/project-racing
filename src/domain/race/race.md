@@ -21,7 +21,7 @@ There are different [races](../games/games.md), each with its own track, cars an
 
 ## Length
 
-- 5 or 10 laps, chosen in the menu
+- 5 or 10 laps, chosen in the menu. NASCAR has short laps, so there it is 10 or 20
 - Decided for now: one lap takes about 1 minute
 
 With 1 minute, the weather changes about 6 times per lap, and the forecast of about a minute reaches about one lap ahead.
