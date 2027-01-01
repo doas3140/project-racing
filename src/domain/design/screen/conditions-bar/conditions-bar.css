@@ -9,3 +9,5 @@
 .meter { display: block; height: 1.15em; border: .2em solid var(--navy); border-radius: 1em; background: #d9cdae; overflow: hidden; } .row .meter { height: .78em; border-width: .14em; }
 .meter b { display: block; height: 100%; background: #2bb0bf; } .meter.fog b { background: #a9a79b; } .meter.rain b, .road .meter b { background: #3b94f0; } .meter.wind b { background: #57b947; }
 .road strong { font-size: 1.2em; color: #cf7a0c; } .road strong[data-wet=true] { color: #1f6fd4; }
+
+[data-touch=true] .conditions-bar { font-size: .62em; inset-inline: calc(.8em + env(safe-area-inset-left)) calc(9em + env(safe-area-inset-right)); }

@@ -1,2 +1,4 @@
 .fps { position: absolute; left: 25%; top: 10.9em; translate: -50% 0; text-align: center; white-space: nowrap; background: rgba(20, 24, 44, .78); color: #fff; border-radius: .7em; padding: .25em .7em .3em; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .fps strong { font-size: 1.7em; color: #6fe08f; } .fps[data-speed=slow] strong { color: #ffd21f; } .fps[data-speed=bad] strong { color: #ff8a75; } .fps span { font-size: 1.1em; }
+
+[data-touch=true] .fps { display: none; }

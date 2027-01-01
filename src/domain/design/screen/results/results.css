@@ -6,3 +6,5 @@
 
 /* Where the points came from. It must not make the card wider, or the card covers the podium */
 .points .parts { display: block; width: 0; min-width: 100%; font-size: .8em; line-height: 1.25; }
+
+[data-touch=true] .results > div { font-size: .72em; }

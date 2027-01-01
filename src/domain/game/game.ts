@@ -140,6 +140,9 @@ export function update(state: State, track: map.Track, elapsed: number) {
   if (menu || controls.tapped(state.controls, 'Escape')) { state.paused = !state.paused; state.selected = null }
   if (state.paused) return useMenu(state, track)
   state.selected = null
+  const { touch } = state.controls
+  if (touch) touch.ownGas = !games.LANE_STEERING[state.series]               // There the right speed in a turn is the game, so it has a gas button
+  if (touch?.upright) return
   state.leftover += Math.min(elapsed, 0.1)
   if (state.leftover < STEP) return                                          // A fast screen draws more often than the game moves. Presses wait for the next step
   while (state.leftover >= STEP) {

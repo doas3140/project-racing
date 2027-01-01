@@ -4,3 +4,5 @@
 .compass strong { display: block; font-size: 1.6em; line-height: 1.15; white-space: nowrap; } .compass span { font-size: 1.5em; line-height: 1.1; font-variant-numeric: tabular-nums; } .compass[data-lost=true] { background: #ffd21f; }
 .screen .navigation canvas { inset: 30em 1.2em auto auto; width: 15em; height: 15em; border: .28em solid var(--navy); border-radius: 50%; }
 .screen:has(.navigation) .fps { top: 20.2em; }
+
+[data-touch=true] .navigation .compass { font-size: .85em; top: 7.6em; } .screen[data-touch=true] .navigation canvas { inset: 13em 1.2em auto auto; width: 11em; height: 11em; }

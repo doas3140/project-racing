@@ -28,3 +28,7 @@
 .tire[data-wear=true] i { border-width: .2em; background: radial-gradient(circle, var(--navy) 34%, #0000 37%), conic-gradient(var(--tire) var(--life), #8d8672 0); }
 .plan { position: absolute; right: 1.4em; bottom: 5.6em; display: flex; align-items: center; gap: .5em; background: var(--cream); color: var(--navy); border: .24em solid var(--navy); border-radius: 2em; padding: .3em 1em .3em .4em; } .plan[hidden] { display: none; } .plan span { font-size: 1.3em; } .plan i { width: 1.4em; aspect-ratio: 1; border-radius: 50%; border: .2em solid var(--navy); background: var(--tire); }
 .player-panel .notice[data-low=true] { top: 36%; }
+
+/* On a phone the thumbs are at the bottom, so everything to read moves up */
+[data-touch=true] .player-panel[data-whole=true] { left: env(safe-area-inset-left); right: env(safe-area-inset-right); width: auto; }
+[data-touch=true] .player-panel[data-whole=true] { & .who { top: 7.2em; } & .laps { top: 7.2em; } & .tire { bottom: auto; top: 15em; } & .damage { bottom: auto; top: 20em; } & .item { top: 14.4em; } & .plan { bottom: auto; top: 20em; right: auto; left: 1.4em; } & .speed { right: auto; left: 11em; bottom: auto; top: 8em; } & .autopilot { width: 19em; } & .autopilot kbd { font-size: 1.9em; padding: 0 .7em; } & .choice { bottom: auto; top: 8.2em; width: 56em; z-index: 2; translate: -50% -150%; } & .choice[data-open=true] { translate: -50% 0; } & .options kbd { display: none; } & .options > div { padding-block: 1em; } & .notice { top: 34%; left: 22%; right: 22%; } }

@@ -1,6 +1,6 @@
 # Project Racing
 
-Four racing games in one, for one or two players on the same screen: a penguin and a polar bear. Alone, you race against the computer.
+Four racing games in one, for one or two players on the same screen: a penguin and a polar bear. Alone, you race against the computer. It also works on a phone, with buttons on the screen. Play it at https://doas3140.github.io/project-racing/
 
 | Game | What it is about |
 | --- | --- |

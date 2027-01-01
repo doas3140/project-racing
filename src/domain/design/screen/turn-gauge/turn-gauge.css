@@ -3,3 +3,5 @@
 .turn-gauge .scale { position: relative; height: .95em; margin: .25em 0; border: .2em solid var(--navy); border-radius: 1em; background: linear-gradient(to right, #7db7f0 38%, #2fae5b 38% 62%, #e5533d 62%); } .turn-gauge .scale i { position: absolute; top: -.45em; bottom: -.45em; left: var(--needle); width: .5em; translate: -50% 0; background: #fff; border: .18em solid var(--navy); border-radius: .4em; }
 .turn-gauge[data-now=straight] .scale { opacity: .35; } .turn-gauge[data-now=good] { background: #c9f2d3; } .turn-gauge[data-now=fast] { background: #ffd0c4; } .turn-gauge[data-now=cheer] { background: #ffd84d; }
 .player-panel:has(.choice[data-open=true]) .turn-gauge { bottom: 10.4em; }
+
+[data-touch=true] .player-panel .turn-gauge.turn-gauge { bottom: 1em; }

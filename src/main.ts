@@ -16,6 +16,11 @@ function findState(fresh: game.State): game.State {
 }
 
 const state = findState(game.create(games.MAPS.circuit.create()))
+// Add ?touch to the address to see the phone version on a computer.
+if (controls.isPhone() || location.search.includes('touch')) {
+  if (!state.controls.touch) state.brightness = 1                                  // The dark glass is for a bright TV
+  controls.useTouch(state.controls)
+}
 const stopListening = controls.listen(state.controls)
 // Silent while developing, so testing does not disturb anybody. Add ?sound to the address to hear it.
 const audio = import.meta.env.DEV && !location.search.includes('sound') ? null : sounds.createSounds()
@@ -25,7 +30,7 @@ if (!game.fits(state, world.track)) game.openMenu(state, world.track)
 // The race that was chosen: its track, its cars and everything that is made for them.
 function build() {
   const name = state.series, { map } = games.SERIES[name], track = games.MAPS[map].create()
-  const screen = screens.createScreen(track, name, button => game.press(state, track, button), import.meta.env.DEV && !location.search.includes('full') ? quality.LIGHT : quality.FULL)
+  const screen = screens.createScreen(track, name, button => game.press(state, track, button), import.meta.env.DEV && !location.search.includes('full') ? quality.LIGHT : state.controls.touch ? quality.PHONE : quality.FULL)
   return { name, track, screen }
 }
 

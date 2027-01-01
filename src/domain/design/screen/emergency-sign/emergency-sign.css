@@ -8,3 +8,5 @@
 .emergency-sign em { flex: none; font-style: normal; font-weight: 700; font-size: 2.3em; min-width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .emergency-sign .alarm { animation: none; } }
 .emergency-sign:is([data-kind=pace], [data-kind=green], [data-kind=nervous], [data-kind=pile-up]) i { display: none; } .emergency-sign[data-kind=pace] .alarm { background: #ffb400; } .emergency-sign[data-kind=green] .alarm { background: #6fe08f; } .emergency-sign[data-kind=green] b { background: #1c7c3a; }
+
+[data-touch=true] .emergency-sign { font-size: .8em; }

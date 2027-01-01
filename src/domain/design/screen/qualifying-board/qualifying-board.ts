@@ -9,7 +9,7 @@ import { PLAYER_COLORS } from '../player-panel/api.ts'
 export function createQualifyingBoard() {
   const root = document.createElement('div')
   root.className = 'dialog qualifying-board'
-  root.innerHTML = '<div><h2>Starting order</h2><ol></ol><p></p></div>'
+  root.innerHTML = '<div data-touch="press"><h2>Starting order</h2><ol></ol><p></p></div>'
   const list = root.querySelector('ol')!, line = root.querySelector('p')!
   let shown = ''
   function update({ series, qualifying, players, phase }: State) {

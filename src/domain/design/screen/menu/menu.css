@@ -18,3 +18,8 @@
 .dialog { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(20, 24, 44, .55); } .dialog > div { background: var(--cream); border: .28em solid var(--navy); border-radius: 1.6em; padding: 1.8em 2.4em; display: grid; gap: 1em; text-align: center; max-width: 94%; } .dialog h2 { margin: 0; font-size: 3em; line-height: 1.1; }
 
 .menu .player[data-computer=true] :is(.keys, .triggers, .pad) { display: none; }
+
+/* A phone has one player, no keys to explain, and big buttons for fingers */
+[data-touch=true] .menu { padding: 1.2em calc(2em + env(safe-area-inset-right)) 1.2em calc(2em + env(safe-area-inset-left)); } [data-touch=true] .menu h1 { font-size: 4.6em; } [data-touch=true] .setup { grid-template-columns: 1fr 42em 1fr; gap: 1.2em; }
+[data-touch=true] :is(.keys, .triggers, p.hint, .people, .controllers) { display: none; } [data-touch=true] .menu .player { grid-template-columns: 1fr; justify-items: center; text-align: center; } [data-touch=true] .menu .player[data-connected=false] .pad { display: none; } [data-touch=true] .player .face { width: 6em; }
+[data-touch=true] .menu .middle button:not(.play) { padding-block: .75em; }

@@ -32,7 +32,7 @@ export function createDuelPanel(track: map.Track, player: number) {
     // One thing to do at a time. go: where the stick should go, press: the button
     const say = (now: string, text: string, press = '', go = 0) => ({ now, text, press, go })
     const free = left ? -1 : right ? 1 : 0
-    const tip = gas < 0.1 && (!qualifying || qualifying.board === null) ? say('stop', 'Hold to go', names.gas)
+    const tip = gas < 0.1 && (!qualifying || qualifying.board === null) ? names.gas ? say('stop', 'Hold to go', names.gas) : say('stop', 'Braking')
       : pit.near && !qualifying ? say('tow', 'Pit stop: keep right', '', 1)
       : now.boosting ? say('boost', next && behind ? free ? 'Go past!' : 'Both sides are closed' : 'Boost!', '', next && behind ? free : 0)
       : qualifying ? now.charge > 0 ? say('', 'Boost on a straight', names.boost) : say('', 'No boost left')

@@ -3,3 +3,5 @@
 .qualifying-board li { display: grid; grid-template-columns: 1.6em 1fr auto; align-items: center; gap: .6em; min-width: 15em; padding: .15em .6em; border-radius: .6em; } .qualifying-board li.you { background: #ffd84d; font-weight: 700; }
 .qualifying-board .name { display: flex; align-items: center; gap: .5em; } .qualifying-board .name i, .qualifying-board .face { width: 2em; height: 2em; box-sizing: border-box; } .qualifying-board .name i { scale: .7; border-radius: 50%; border: .2em solid var(--navy); background: var(--car); } .qualifying-board .face svg { display: block; width: 100%; height: 100%; }
 .qualifying-board p { margin: 0; font-size: 1.5em; text-align: center; }
+
+[data-touch=true] .qualifying-board > div { font-size: .8em; }

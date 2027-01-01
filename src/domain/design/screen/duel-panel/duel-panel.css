@@ -10,3 +10,5 @@
 .duel .tip { display: flex; justify-content: center; align-items: center; gap: .6em; } .duel .tip kbd { font: 700 1.5em/1.35 var(--font); background: var(--navy); color: #fff; border-radius: .4em; padding: 0 .5em; }
 .side[data-now=go] { opacity: 1; background: #ffb400; animation: go .45s ease-in-out infinite alternate; } @keyframes go { to { scale: 1.25; } } @media (prefers-reduced-motion: reduce) { .side[data-now=go] { animation: none; } }
 .duel-panel[data-now=stop] .middle { background: #ffd0c4; } .duel-panel[data-now=attack] .middle { background: #ffd0c4; }
+
+[data-touch=true] .player-panel .duel.duel { bottom: 1em; }

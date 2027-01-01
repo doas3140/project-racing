@@ -32,6 +32,7 @@ How the game is laid out on the TV. Part of [design](../design.md).
 - [Emergency sign](emergency-sign/emergency-sign.md): only in NASCAR, in place of the conditions bar
 - [Turn gauge](turn-gauge/turn-gauge.md): the perfect speed for a turn, only in NASCAR
 - [Mini map](mini-map/mini-map.md): the track from above, with both cars
+- [Touch buttons](touch-buttons/touch-buttons.md): for two thumbs, only on a phone
 - [FPS counter](fps-counter/fps-counter.md): if the game runs smoothly
 - [Other screen](other-screen/other-screen.md): moves the game to another monitor or TV
 - [Menu](menu/menu.md) and [results](results/results.md)

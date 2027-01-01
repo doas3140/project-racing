@@ -70,11 +70,12 @@ function listen(context: AudioContext) {
       if (down.some(key => !buttons.includes(key))) resume()
       buttons = down
     }
+    const waits = state.paused || !!state.controls.touch?.upright
     celebrate(state.phase === 'results')
     const count = state.phase === 'countdown' && !state.briefing ? Math.ceil(state.countdown) : 0
-    if (context.state !== 'running' || document.hidden || state.paused || state.phase === 'menu' || state.phase === 'results') {
+    if (context.state !== 'running' || document.hidden || waits || state.phase === 'menu' || state.phase === 'results') {
       if (state.phase === 'menu' || state.phase === 'results') previous = undefined
-      else if (document.hidden || state.paused) previous = count
+      else if (document.hidden || waits) previous = count
       mute()
       return
     }

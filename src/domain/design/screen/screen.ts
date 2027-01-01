@@ -26,6 +26,7 @@ import * as navigation from './navigation/api.ts'
 import * as playerPanel from './player-panel/api.ts'
 import * as qualifyingBoard from './qualifying-board/api.ts'
 import * as resultsScreen from './results/api.ts'
+import * as touchButtons from './touch-buttons/api.ts'
 import * as turnGauge from './turn-gauge/api.ts'
 
 /** Builds everything you see. It only reads the state of the game and never changes it. */
@@ -51,11 +52,13 @@ export function createScreen(track: Track, name: games.SeriesName, press: (butto
   const cards = games.BRIEFING[name] ? panels.map((panel, i) => { const card = briefings.createBriefing(i); panel.root.append(card.root); return card }) : []
   const board = qualifyingBoard.createQualifyingBoard()
   bar.root.hidden = signs.length > 0 || games.SERIES[name].climate === 'steady'
-  race.append(...panels.map(panel => panel.root), split, bar.root, board.root)
+  const thumbs = touchButtons.createTouchButtons(), turnPhone = document.createElement('div')
+  turnPhone.className = 'turn-phone'; turnPhone.innerHTML = '<i></i>Turn your phone sideways'
+  race.append(...panels.map(panel => panel.root), split, bar.root, thumbs.root, board.root)
   root.append(renderer.domElement, race, menu.root, pause.root, results.root, fps.root)
   const shade = document.createElement('div')                                // A dark glass over everything, for bright TVs
   shade.className = 'shade'
-  root.append(shade)
+  root.append(shade, turnPhone)
   document.body.append(root)
   const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-press]')]
   root.addEventListener('click', event => {
@@ -63,6 +66,7 @@ export function createScreen(track: Track, name: games.SeriesName, press: (butto
     if (!button) return
     button.blur()                                                            // The space bar and Enter must not press it again
     press(button.dataset.press as Button)
+    if (root.dataset.touch === 'true' && button.classList.contains('play') && !document.fullscreenElement) fillPhone()
   })
 
   const scene = new THREE.Scene(), environment = new THREE.PMREMGenerator(renderer)
@@ -99,8 +103,13 @@ export function createScreen(track: Track, name: games.SeriesName, press: (butto
     try { await (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()) }
     catch { fullScreen.textContent = 'Press F11 on the keyboard' }           // Some browsers only allow it with a mouse or keyboard
   }
+  // On a phone the bars of the browser take a lot of room. An iPhone may not allow this, and then the game just goes on
+  async function fillPhone() {
+    try { await document.documentElement.requestFullscreen(); await (window.screen.orientation as ScreenOrientation & { lock?: (way: string) => Promise<void> }).lock?.('landscape') } catch {}
+  }
   document.addEventListener('fullscreenchange', nameFullScreen)
   nameFullScreen()
+  fullScreen.hidden = !document.fullscreenEnabled                            // Some phones cannot do it
 
   function resize() {
     renderer.setPixelRatio(Math.min(devicePixelRatio, quality.sharpness))
@@ -122,6 +131,7 @@ export function createScreen(track: Track, name: games.SeriesName, press: (butto
 
   function draw(state: State, seconds: number, dt: number) {
     fps.count(seconds)
+    root.dataset.touch = String(!!state.controls.touch)
     const { players, conditions, phase } = state, racing = phase === 'countdown' || phase === 'race', moving = racing && !state.paused, time = moving ? dt : 0
     const flow = winds.airflow(conditions.weather.wind, conditions.weather.windDirection, seconds)
     const darkness = sky.update(conditions.weather, seconds, state.paused ? 0 : dt)
@@ -185,6 +195,7 @@ export function createScreen(track: Track, name: games.SeriesName, press: (butto
     }
     bar.update(conditions)
     board.update(state)
+    thumbs.update(state)
     // Alone, you get the whole screen
     const views = state.controls.alone && !state.watch ? 1 : 2
     split.hidden = views === 1

@@ -5,3 +5,5 @@
 .briefing kbd { font: 700 1em/1.7 var(--font); background: var(--navy); color: #fff; border-radius: .4em; padding: 0 .5em; text-align: center; }
 .briefing ol { margin: .9em 0 0; padding: .7em 1em .7em 3.2em; background: #c9f2d3; border-radius: 1em; } .briefing ol li { font-weight: 700; } .briefing ol li + li { margin-top: .2em; }
 .briefing footer { margin-top: .8em; font-size: 1.8em; font-weight: 700; text-align: center; } .briefing footer kbd { background: #1c7c3a; } .briefing footer[data-ready=true] { color: #1c7c3a; }
+
+[data-touch=true] .briefing { padding-top: 0; z-index: 3; } [data-touch=true] .briefing > div { font-size: .8em; width: 46em; }
