@@ -76,6 +76,8 @@ export function createScreen(track: Track, name: games.SeriesName, press: (butto
     scene.add(model.root)
     return { model, light, driver: null as drivers.Driver | null, animal: null as drivers.Model | null }
   })
+  const models = games.RACE_MODELS[name]?.(track, playerPanel.PLAYER_COLORS, karts)
+  if (models) scene.add(models.root)
   const chase = [0, 1].map(() => cameras.createChaseCamera(VIEW, track.ground)), front = new THREE.PerspectiveCamera(42, 1, 0.1, 2400), focus = new THREE.Vector3(), size = new THREE.Vector2()
 
   chase.forEach(({ camera }, i) => itemModels.seeOtherParachute(camera, i))
@@ -127,7 +129,7 @@ export function createScreen(track: Track, name: games.SeriesName, press: (butto
       }
       kart.model.root.position.set(car.x, 0, car.z)
       kart.model.root.rotation.y = car.heading
-      kart.model.animate(car, { changing: player.pit.changing > 0, braking: car.push < -3, night: darkness, seconds, dt })
+      kart.model.animate(car, { changing: !models && player.pit.changing > 0, braking: car.push < -3, night: darkness, seconds, dt })
       kart.light.intensity = car.wrecked > 0 ? 0 : Math.max(0, darkness - 0.25, car.fogLights ? 1.6 : 0) * 260
       // Animals look at each other when they are close
       const other = shown[1 - i], angle = math.wrapAngle(Math.atan2(other.x - car.x, other.z - car.z) - car.heading), close = Math.hypot(other.x - car.x, other.z - car.z) < 11 && Math.abs(angle) < 2
@@ -137,6 +139,7 @@ export function createScreen(track: Track, name: games.SeriesName, press: (butto
         air: car.speed - flow.x * fx - flow.z * fz, side: (flow.x * fz - flow.z * fx), seconds, dt,
       })
     })
+    models?.update(state, games.raceLaps(state), racing)
     traffic?.update(state.traffic, rest, { night: darkness, seconds, dt })
     puffs.update([...players, ...state.traffic].map(({ car }) => car), conditions.road.wetness, conditions.road.snow, time)
 
@@ -174,7 +177,8 @@ export function createScreen(track: Track, name: games.SeriesName, press: (butto
     split.hidden = views === 1
     panels.forEach(({ root }, i) => { root.hidden = i >= views; root.dataset.whole = String(views === 1) })
     chase.slice(0, views).forEach(({ camera, follow }, i) => {
-      follow(shown[i], seconds, state.paused ? 0 : dt)
+      // Back behind the car just before it leaves
+      follow(shown[i], seconds, state.paused ? 0 : dt, !!models && players[i].pit.lane?.step === 'standing' && players[i].pit.changing > 0.5)
       focus.set(shown[i].x + Math.sin(shown[i].heading) * 24, shown[i].y, shown[i].z + Math.cos(shown[i].heading) * 24)
       view(camera, i / views, 1 / views, { x: shown[i].vx, z: shown[i].vz }, shown[i].fogLights)
       panels[i].update(state)

@@ -23,6 +23,7 @@ export const NAMES = Object.keys(SERIES) as SeriesName[]
 export const KINDS = { formula: formula.car, 'stock-car': nascar.car, truck: dakar.car }
 /** Every track, with the land around it. */
 export const MAPS: Record<MapName, { create: () => Track, createLand: CreateLand }> = { circuit: formula.map, oval: nascar.map, desert: dakar.map }
+export const RACE_MODELS: Partial<Record<SeriesName, typeof nascar.createModels>> = { nascar: nascar.createModels }
 
 export type Emergencies = nascar.emergencies.Emergencies
 /** Games where things suddenly happen on the track. There, you choose what to do when one comes, and not after every lap. */

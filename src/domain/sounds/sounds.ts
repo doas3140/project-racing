@@ -1,9 +1,13 @@
 import type { State } from '../game/api.ts'
+import * as games from '../games/api.ts'
+import type { Track } from '../map/api.ts'
 import { hiss, noise, ramp, volume } from './audio.ts'
 import * as fireworks from '../race/podium/fireworks/api.ts'
 import { tone } from './effects.ts'
 import { countdownCue } from './mix.ts'
 import { playerSounds } from './player.ts'
+import { raceCues, type Cue } from './race-cues.ts'
+import { raceEffects } from './race-effects.ts'
 
 export function createSounds() {
   let context: AudioContext | undefined
@@ -28,12 +32,17 @@ function listen(context: AudioContext) {
   let partySeconds: number | null = null
   let previous: number | undefined, audible = false, warned = 0
   let buttons: string[] = []
+  let effects: ReturnType<typeof raceEffects> | undefined
+  let track: Track | undefined
+  let heard: ReturnType<typeof raceCues>['heard'] | undefined
 
   function resume() {
     if (context.state === 'suspended') void context.resume().catch(() => {})
   }
 
   function mute() {
+    effects?.stop()
+    heard = undefined
     if (audible) ramp(master.gain, 0, context.currentTime, 0.006)
     audible = false
   }
@@ -70,8 +79,23 @@ function listen(context: AudioContext) {
 
     const cue = countdownCue(previous, count)
     if (cue && (audible || count > 0)) tone(context, master, time, cue, count ? 0.32 : 0.65, 0.18)
-    players.forEach((play, i) => play(state.players[i], time, audible, state.controls.alone && !state.watch))
-    const warnings = state.emergencies.stages.filter((stage, i) => stage === 'warned' && !(state.controls.alone && !state.watch && i)).length + (state.emergencies.pileUp.seconds !== null ? 2 : 0) + (state.emergencies.paceCar ? state.emergencies.paceCar.green === null ? 3 : 6 : 0)
+    const alone = state.controls.alone && !state.watch
+    let cues: Cue[] | undefined
+    if (games.EMERGENCIES[state.series]) {
+      track ??= games.MAPS[games.SERIES[state.series].map].create()
+      effects ??= raceEffects(context, white)
+      const frame = raceCues(state, track, heard)
+      heard = frame.heard
+      cues = frame.cues
+      for (const cue of cues) {
+        effects.play(cue, cue.player === undefined ? master : players[cue.player].pan, time)
+      }
+    } else heard = undefined
+    players.forEach((play, i) => {
+      const bang = cues?.some(cue => cue.sound === 'bang' && cue.player === i)
+      play.update(state.players[i], time, audible, alone, !!bang)
+    })
+    const warnings = state.emergencies.stages.filter((stage, i) => stage === 'warned' && !(alone && i)).length + (state.emergencies.paceCar?.green === null ? 3 : 0)
     if (audible && warnings > warned) [880, 660, 880, 660].forEach((hz, i) => tone(context, master, time + i * 0.13, hz, 0.12, 0.2))
     warned = warnings
     audible = true

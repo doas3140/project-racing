@@ -14,7 +14,7 @@ export function playerSounds(context: AudioContext, output: AudioNode, noise: Au
   let bump = 0, holding: Player['pocket']['holding'] = null, parachute = 0, rocket = 0, shield = 0, wrecked = false, finished = false
 
   // alone: one person plays, so the computer's car is silent and the other one comes from the middle.
-  return ({ car, racer, pocket }: Player, time: number, continuous: boolean, alone: boolean) => {
+  function update({ car, racer, pocket }: Player, time: number, continuous: boolean, alone: boolean, bang: boolean) {
     ramp(loud.gain, alone && side > 0 ? 0 : 1, time)
     ramp(pan.pan, alone ? 0 : side * 0.32, time)
     drive(car, time)
@@ -26,7 +26,7 @@ export function playerSounds(context: AudioContext, output: AudioNode, noise: Au
 
     if (continuous) {
       const hit = car.bump - bump
-      if (hit > 0.5) tone(context, pan, time, 155, 0.32, Math.min(0.28, 0.06 + hit * 0.02), 46)
+      if (!bang && hit > 0.5) tone(context, pan, time, 155, 0.32, Math.min(0.28, 0.06 + hit * 0.02), 46)
       if (!wrecked && car.wrecked > 0) explosion(context, pan, noise, time)
       if (!holding && pocket.holding) [780, 980, 1240].forEach((hz, i) => tone(context, pan, time + i * 0.07, hz, 0.12, 0.13))
       if (pocket.rocket > rocket) tone(context, pan, time, 190, 1.5, 0.26, 900)
@@ -43,4 +43,5 @@ export function playerSounds(context: AudioContext, output: AudioNode, noise: Au
     wrecked = car.wrecked > 0
     finished = racer.finished !== null
   }
+  return { update, pan }
 }
