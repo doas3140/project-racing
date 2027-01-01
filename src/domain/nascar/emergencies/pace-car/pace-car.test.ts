@@ -19,7 +19,7 @@ function accident(state: game.State) {
   state.emergencies.wait = Infinity
 }
 
-function restart(second: 'inside' | 'outside', lastLap = false) {
+function restart(second: 'inside' | 'outside', lastLap = false, first: 'inside' | 'outside' = 'inside', each = (_state: game.State) => {}) {
   const state = game.create(track, 'nascar')
   game.start(state, track); state.phase = 'race'; state.traffic = []
   state.controls.held.KeyW = state.controls.held.ArrowUp = true
@@ -32,8 +32,9 @@ function restart(second: 'inside' | 'outside', lastLap = false) {
   accident(state)
   assert.ok(state.emergencies.paceCar)
   assert.deepEqual(emergencies.choices(state.emergencies, []), ['inside', 'outside'])
-  state.players.forEach(({ pit, car }, i) => pitStop.choose(pit, car, i ? second : 'inside'))
+  state.players.forEach(({ pit, car }, i) => pitStop.choose(pit, car, i ? second : first))
   for (let i = 0; i < 120 * 25 && state.emergencies.paceCar.green === null; i++) {
+    each(state)
     game.step(state, track, game.STEP)
     for (const { racer } of state.players) assert.equal(racer.finished, null)
   }
@@ -85,4 +86,31 @@ test('another accident in overtime cannot bring the pace car back', () => {
   assert.equal(state.emergencies.now, null)
   assert.equal(state.emergencies.paceCar, null)
   assert.equal(games.raceLaps(state), laps)
+})
+
+test('the second player on the shorter inside still cannot get in front', () => {
+  let most = -Infinity
+  restart('inside', false, 'outside', ({ players: [first, second] }) => { most = Math.max(most, second.racer.along - first.racer.along) })
+  assert.ok(most < 2, 'in front by ' + most)
+})
+
+test('the side where you really are counts, and not only what you chose', () => {
+  const state = restart('outside', false, 'inside', ({ controls }) => { controls.held.ArrowLeft = true })
+  assert.ok(offset(state.players[1]) < 0)
+  assert.equal(state.players[1].pit.plan, 'inside')
+})
+
+test('the computer starts on the side it chose', () => {
+  for (const second of ['inside', 'outside'] as const) {
+    const state = restart(second, false, second === 'inside' ? 'outside' : 'inside', state => { state.computers = state.computers.map(driver => driver ?? { luck: 0.5, lane: 0 }) })
+    assert.equal(offset(state.players[1]) > 2.5, second === 'outside')
+    assert.equal(offset(state.players[1]) < -2.5, second === 'inside')
+  }
+})
+
+test('a race from before the pace car remembered the first player goes on', () => {
+  const state = restart('outside'); state.emergencies.paceCar!.green = null
+  delete (state.emergencies.paceCar as { leader?: number }).leader
+  game.repair(state); game.step(state, track, game.STEP)
+  assert.equal(state.emergencies.paceCar!.leader, 0)
 })

@@ -69,3 +69,10 @@ for (const count of [2, 3]) test(count === 3 ? 'the pace car comes after a big p
   assert.equal(state.pileUp.seconds, null)
   assert.equal(!!state.paceCar, count === 3)
 })
+
+test('the pack calms down while something else happens on the track', () => {
+  const { state, players, traffic } = pack(-10, 10)
+  state.pileUp.nerves = [0.9, 0]; state.now = emergencies.make('fuel', 900, 1, track); state.stages = ['far', 'far']
+  for (let i = 0; i < 120 * 5; i++) emergencies.update(state, players, traffic, track, 5000, 10, game.STEP, random)
+  assert.equal(state.pileUp.nerves[0], 0)
+})

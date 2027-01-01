@@ -19,6 +19,8 @@ const CORNER: Record<CarKind, number> = { formula: 26, 'stock-car': 24, truck: 1
 const LOOK_AHEAD = 220, SEES_CARS = 75, CAR_WIDTH = 4.2, CHANGE_LANE = 10
 /** It goes to the crew when its tires miss this much grip, and wants a repair from this damage on. */
 const BAD_TIRES = 0.12, BAD_DAMAGE = 0.3, BAD_FOG = 45, THINK_SECONDS = 1.5, DARING = 0.6, SEES_ROCKS = 130, CAREFUL = 50
+/** Slower than this, in meters per second, a car is broken. */
+const BROKEN = 8
 
 /** How brave it is right now. It has better and worse moments, and tries harder when it is behind. */
 const courage = ({ luck }: ComputerDriver, seconds: number, behind: number) =>
@@ -27,8 +29,8 @@ const courage = ({ luck }: ComputerDriver, seconds: number, behind: number) =>
 const bestTire = (road: Road) => tires.TIRES.reduce((a, b) => tires.grip(b, road.wetness, road.temperature, road.snow) > tires.grip(a, road.wetness, road.temperature, road.snow) ? b : a)
 const missing = (car: Car, road: Road) => tires.missing(car.tire, road.wetness, road.temperature, road.snow)
 
-/** One step of driving. others: every other car. behind: meters to the other player, negative when it is in front. box: where a box is that it would like, or null. wantsStop: it has another reason to go to the crew. */
-export function drive(driver: ComputerDriver, { car, racer, pit }: Player, others: readonly Car[], behind: number, box: number | null, track: map.Track, road: Road, seconds: number, dt: number, wantsStop = false): Pedals {
+/** One step of driving. others: every other car. behind: meters to the other player, negative when it is in front. box: where a box is that it would like, or null. wantsStop: it has another reason to go to the crew. side: where it must drive before a restart, in meters to the right of the middle, or null. */
+export function drive(driver: ComputerDriver, { car, racer, pit }: Player, others: readonly Car[], behind: number, box: number | null, track: map.Track, road: Road, seconds: number, dt: number, wantsStop = false, side: number | null = null): Pedals {
   const brave = courage(driver, seconds, behind), speed = Math.max(0, car.speed)
   const grip = tires.worn(car.wear) * tires.grip(car.tire, road.wetness, road.temperature, road.snow)
   // The fastest speed that is still slow enough for every corner ahead
@@ -46,7 +48,9 @@ export function drive(driver: ComputerDriver, { car, racer, pit }: Player, other
     return { gas: speed < CAREFUL ? 1 : 0, brake: 0, steer: help.steerTo(car, map.placeOnShortcut(way, at.along + 8 + speed * 0.3, driver.lane)) }
   }
   // It goes to the right side early, so it does not miss the pits
-  const goal = wantsPit({ car, racer, pit }, track, road, wantsStop) ? track.halfWidth + 2.5 : freeLane(driver.lane, wantsStop && pit.near ? track.halfWidth - 2.5 : box ?? (driver.luck - 0.5) * 3, track.halfWidth - 2.5, inTheWay(car, racer, others, track))
+  const goal = wantsPit({ car, racer, pit }, track, road, wantsStop) ? track.halfWidth + 2.5 : freeLane(driver.lane, wantsStop && pit.near ? track.halfWidth - 2.5 : side ?? box ?? (driver.luck - 0.5) * 3, track.halfWidth - 2.5,
+    // In a row, only broken cars are in the way
+    inTheWay(car, racer, side === null ? others : others.filter(({ speed }) => speed < BROKEN), track), side === null ? 0.02 : 1)
   driver.lane = math.approach(driver.lane, goal, CHANGE_LANE * dt)
   const steer = help.steerTo(car, map.placeAt(track, racer.along + 7 + speed * 0.32, driver.lane))
   return { gas: speed < wanted ? 1 : 0, brake: speed > wanted + 1.5 ? math.clamp((speed - wanted) / 12, 0.1, 1) : 0, steer }
@@ -70,11 +74,11 @@ function inTheWay(car: Car, racer: Racer, others: readonly Car[], track: map.Tra
   return seen
 }
 
-// The place on the road where it can pass everything. now: where it drives, home: where it likes to be, most: how far it may go to each side.
-function freeLane(now: number, home: number, most: number, ahead: Obstacle[]) {
+// The place on the road where it can pass everything. now: where it drives, home: where it likes to be, most: how far it may go to each side. likesHome: how much it wants to be there.
+function freeLane(now: number, home: number, most: number, ahead: Obstacle[], likesHome = 0.02) {
   let best = home, least = Infinity
   for (const lane of [home, math.clamp(now, -most, most), -most, -most * 0.7, -most * 0.35, 0, most * 0.35, most * 0.7, most]) {
-    const cost = Math.abs(lane - now) * 0.05 + Math.abs(lane - home) * 0.02
+    const cost = Math.abs(lane - now) * 0.05 + Math.abs(lane - home) * likesHome
       + ahead.reduce((sum, { offset, meters }) => sum + Math.max(0, 1 - Math.abs(offset - lane) / CAR_WIDTH) * (1.4 - Math.max(0, meters) / SEES_ROCKS) * 4, 0)
     if (cost < least) { least = cost; best = lane }
   }

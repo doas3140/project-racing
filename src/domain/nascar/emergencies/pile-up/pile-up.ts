@@ -57,6 +57,9 @@ export function update(state: PileUp, players: (Entry | null)[], rivals: Entry[]
   return false
 }
 
+/** Something else happens on the track, so the pack forgets about the players. */
+export const calm = (state: PileUp, dt: number) => { state.nerves = state.nerves.map(nerves => math.clamp(nerves - dt / CALMS_DOWN)) }
+
 /** The car spins, and slides across the road. */
 function lose(car: cars.Car, random: () => number) {
   if (car.wrecked > 0) return false

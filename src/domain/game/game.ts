@@ -145,7 +145,7 @@ export function step(state: State, track: map.Track, dt: number) {
   // Before a restart everybody drives on the side they chose
   const sides = players.map(player => emergencies?.side(state.emergencies, player.pit) ?? null)
   const wishes = players.map((player, i) => computers[i]
-    ? computerDriver.drive(computers[i], player, everyone.filter(car => car !== player.car), players[1 - i].racer.along - player.racer.along, sides[i] ?? (player.pocket.holding ? null : items.nextBox(state.items, track, player.racer.along, computers[i].lane)), seen[i], emergencies && now ? emergencies.roadAhead(now, player.racer.along, careful(player), road, track) : road, state.seconds, dt, computerStops(player, i))
+    ? computerDriver.drive(computers[i], player, everyone.filter(car => car !== player.car), players[1 - i].racer.along - player.racer.along, player.pocket.holding ? null : items.nextBox(state.items, track, player.racer.along, computers[i].lane), seen[i], emergencies && now ? emergencies.roadAhead(now, player.racer.along, careful(player), road, track) : road, state.seconds, dt, computerStops(player, i), sides[i])
     : controls.pedals(state.controls, i))
   const pedals = wishes.map((wish, i) => {
     const player = players[i], side = sides[i], burst = !!wear?.isBurst(player.car)

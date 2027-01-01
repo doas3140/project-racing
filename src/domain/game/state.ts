@@ -81,6 +81,7 @@ export function repair(state: State) {
     if (pit.next !== null && pit.next !== 'service' && !pitStop.CHOICES.includes(pit.next)) pit.next = null
     if (pit.lane && state.phase !== 'race') pit.lane = null
   }
+  if (state.emergencies.paceCar) state.emergencies.paceCar.leader ??= 0       // Once it did not remember who is first
   if (!games.SERIES[state.series].traffic) state.traffic = []
   for (const rival of state.traffic) rival.car = keep(rival.car, cars.create(0, 0, 0, rival.car.kind))
   return state

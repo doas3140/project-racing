@@ -49,7 +49,7 @@ const isOn = (emergency: Emergency, along: number, track: map.Track) => { const 
 /** What a player should know right now, for the screen. Or null when there is nothing. left, right: the part of the road that is not free. */
 export function sign({ now, stages, paceCar, pileUp, overtime }: Emergencies, player: number, along: number, track: map.Track) {
   if (paceCar) return paceCar.green !== null
-    ? { kind: 'green', title: 'Green flag!', advice: overtime ? 'Overtime! ' + LAPS_AFTER_GREEN + ' laps to go' : 'Go, go, go!', meters: null, left: 0, right: 0 }
+    ? { kind: 'green', title: 'Green flag!', advice: overtime ? 'Overtime! Go, go, go!' : 'Go, go, go!', meters: null, left: 0, right: 0 }
     : { kind: 'pace', title: 'Pace car', advice: 'Slow down, no passing', meters: paceCar.along - along, left: 0, right: 0 }
   const crash = pileUps.metersTo(pileUp, along, track)
   if (crash !== null) return { kind: 'pile-up', title: 'Big pile-up!', advice: 'Find a way through', meters: crash, left: 0, right: 0 }
@@ -158,7 +158,10 @@ export function update(state: Emergencies, players: (Entry & { pit: pitStop.PitS
     const next = players.findIndex(player => player !== leader && isDriving(player) && (!isDriving(leader) ? far(player) > -LEVEL : far(player) > 2 * LEVEL))
     if (next >= 0) state.paceCar.leader = next
     if (state.paceCar.green === null) state.overtime = Math.max(state.overtime, Math.max(...players.map(({ racer }) => racer.laps.length)) + 1 + LAPS_AFTER_GREEN - laps)
-    if (racing.length === players.length && !pace.update(state.paceCar, racing.map(({ car, racer, pit }) => ({ along: racer.along, offset: map.locate(track, car.x, car.z, racer.index).offset, choosing: pit.choosing > 0 })), dt)) return
+    const led = state.paceCar.green === null, over = pace.update(state.paceCar, racing.map(({ car, racer, pit }) => ({ along: racer.along, offset: map.locate(track, car.x, car.z, racer.index).offset, choosing: pit.choosing > 0 })), dt)
+    // At the green flag, the side where you really are counts
+    if (led && state.paceCar.green !== null) for (const { car, racer, pit } of racing) if (pit.plan) pit.plan = map.locate(track, car.x, car.z, racer.index).offset > 0 ? 'outside' : 'inside'
+    if (racing.length === players.length && !over) return
     for (const { pit } of players) pitStop.forget(pit)
     state.paceCar = null
     return
@@ -177,6 +180,7 @@ export function update(state: Emergencies, players: (Entry & { pit: pitStop.PitS
   }
   const { now } = state
   state.seconds += dt
+  pileUps.calm(state.pileUp, dt)
   players.forEach(({ racer, pit }, i) => {
     const meters = ahead(now, racer.along, track)
     if (state.stages[i] === 'far' && meters < WARN) { state.stages[i] = 'warned'; if (racer.finished === null && !pit.lane) pitStop.open(pit) }
