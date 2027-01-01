@@ -7,6 +7,8 @@ A NASCAR race has three parts, called stages. There are points at the end of eac
 ## In the game now
 
 - In a race of 10 laps, the stages end after lap 3, lap 6 and at the finish. With 20 laps, after lap 6, lap 13 and at the finish
+- A late pace car can make stage 3 longer. This is overtime. It can happen only once. The first two stages stay the same
+- Nobody finishes behind the pace car. Finish the lap you are on at green, then race at least 2 whole laps
 - At the end of stage 1 and 2, the first player gets 10 points and the second one 9
 - At the finish, the winner gets 55 points and the second one 35
 - The fastest lap of the race gives 1 more point

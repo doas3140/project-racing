@@ -33,6 +33,8 @@ const WET = 75, WET_CAREFUL = 20
 const BEHIND_PACE_CAR = 1.1
 /** Slower than this, in meters per second, a car has a problem, and everybody may drive around it. */
 const CRAWLS = 8
+/** Players this close, in meters, are next to each other. Only from twice as far on, somebody else can lead. */
+const LEVEL = 12
 const CORNER = 0.004, CARS_AWAY = 45, SEES = 180, ROOM = 2.6
 
 export const create = (): Emergencies => ({ wait: FIRST_SECONDS, seconds: 0, now: null, stages: ['far', 'far'], paceCar: null, pileUp: pileUps.create(), overtime: 0 })
@@ -105,15 +107,18 @@ export const roadAhead = (emergency: Emergency, along: number, careful: boolean,
 
 type Entry = { car: Car, racer: Racer, pit?: pitStop.PitStop }
 
-/** Behind the pace car, nobody may drive as fast as they want, or pass another car. others: everybody this car must stay behind. */
+const isDriving = ({ car, racer, pit }: Entry) => car.wrecked === 0 && car.spinning === 0 && car.speed > CRAWLS && !pit?.lane && racer.finished === null
+
+/** Behind the pace car, nobody may drive as fast as they want, or pass another car. others: everybody this car must stay behind, and the players come first. */
 export function obey({ paceCar }: Emergencies, pedals: Pedals, { car, racer, pit }: Entry, others: Entry[], track: map.Track): Pedals {
   if (!paceCar || paceCar.green !== null || racer.finished !== null) return pedals
   // Who is in front on the road counts, also when that car is a lap behind
   const meters = (along: number) => (((along - racer.along) % track.length) + track.length) % track.length
   const offset = (entry: Entry) => map.locate(track, entry.car.x, entry.car.z, entry.racer.index).offset
-  const driving = others.filter(other => other.car !== car && other.car.wrecked === 0 && other.car.spinning === 0 && other.car.speed > CRAWLS && !other.pit?.lane && other.racer.finished === null)
-  return pace.obey(pedals, car.speed, offset({ car, racer }), !!pit && others.every(other => !other.pit || other.racer.along <= racer.along), [{ meters: meters(paceCar.along), speed: paceCar.speed, offset: 0, kind: 'pace' },
-    ...driving.map(other => ({ meters: meters(other.racer.along), speed: other.car.speed, offset: offset(other), kind: pit && other.pit ? 'player' as const : 'pack' as const }))])
+  const leader = others[paceCar.leader], first = leader.car === car, isLevel = (other: Entry) => !!pit && !!other.pit && Math.abs(other.racer.along - racer.along) < LEVEL
+  const driving = others.filter(other => other.car !== car && isDriving(other) && !(first && isLevel(other)))
+  return pace.obey(pedals, car.speed, offset({ car, racer }), first, [{ meters: meters(paceCar.along), speed: paceCar.speed, offset: 0, kind: 'pace' },
+    ...driving.map(other => ({ meters: isLevel(other) ? other.racer.along - racer.along : meters(other.racer.along), speed: other.car.speed, offset: offset(other), kind: pit && other.pit ? 'player' as const : 'pack' as const }))])
 }
 
 /** What the players can choose right now. Behind the pace car, it is the side for the restart. */
@@ -141,7 +146,7 @@ function find(players: Entry[], rivals: Entry[], track: map.Track, metersLeft: n
 function bringPaceCar(state: Emergencies, players: (Entry & { pit: pitStop.PitStop })[], metersLeft: number) {
   if (metersLeft < TOO_LATE || state.overtime || players.some(({ racer }) => racer.finished !== null)) return
   state.now = null
-  state.paceCar = pace.create(Math.max(...players.map(({ racer }) => racer.along)))
+  state.paceCar = pace.create(players.map(({ racer }) => racer.along))
   for (const { pit } of players) { pitStop.forget(pit); if (!pit.lane) pitStop.open(pit) }
 }
 
@@ -149,6 +154,9 @@ function bringPaceCar(state: Emergencies, players: (Entry & { pit: pitStop.PitSt
 export function update(state: Emergencies, players: (Entry & { pit: pitStop.PitStop })[], rivals: Entry[], track: map.Track, metersLeft: number, laps: number, dt: number, random = Math.random) {
   if (state.paceCar) {
     const racing = players.filter(({ racer }) => racer.finished === null)
+    const leader = players[state.paceCar.leader], far = (player: Entry) => player.racer.along - leader.racer.along
+    const next = players.findIndex(player => player !== leader && isDriving(player) && (!isDriving(leader) ? far(player) > -LEVEL : far(player) > 2 * LEVEL))
+    if (next >= 0) state.paceCar.leader = next
     if (state.paceCar.green === null) state.overtime = Math.max(state.overtime, Math.max(...players.map(({ racer }) => racer.laps.length)) + 1 + LAPS_AFTER_GREEN - laps)
     if (racing.length === players.length && !pace.update(state.paceCar, racing.map(({ car, racer, pit }) => ({ along: racer.along, offset: map.locate(track, car.x, car.z, racer.index).offset, choosing: pit.choosing > 0 })), dt)) return
     for (const { pit } of players) pitStop.forget(pit)

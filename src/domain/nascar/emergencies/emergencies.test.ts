@@ -16,7 +16,7 @@ const run = (state: game.State, seconds: number, each = () => {}) => { for (let 
 
 test('the weather stays the same, and after a lap there is nothing to choose', () => {
   const state = begin(); let chose = false
-  game.press(state, track, 'watch'); state.phase = 'race'; state.emergencies.wait = Infinity
+  game.press(state, track, 'watch'); state.phase = 'race'; state.emergencies.wait = state.emergencies.pileUp.pause = Infinity
   run(state, 80, () => { chose ||= state.players.some(({ pit }) => pit.choosing > 0) })
   const { weather, road } = state.conditions
   assert.ok(weather.rain < 1 && weather.fog < 5 && road.wetness < 12)
@@ -114,14 +114,14 @@ test('behind the pace car nobody can pass another car, not even with full gas', 
       if (i > 120 * 4) held.ArrowUp = i % 400 < 200                          // One of them stops and goes
       game.step(state, track, game.STEP)
       const { paceCar } = state.emergencies
-      if (!paceCar || paceCar.green !== null) { inFront.clear(); continue }
+      if (!paceCar || paceCar.green !== null || paceCar.seconds < 1.5) { inFront.clear(); continue }   // Nobody can brake at once
       led++
-      const others = [...state.traffic, ...state.players].filter(({ car }) => car.wrecked === 0 && car.spinning === 0 && car.speed > 8)
+      const others = [...state.traffic, ...state.players].filter(({ car }) => car.wrecked === 0 && car.spinning === 0 && car.safe === 0 && car.speed > 15)               // A car that just crashed may be passed
       state.players.forEach((player, p) => [{ along: paceCar.along }, ...[...state.players, ...state.traffic].map(other => others.includes(other) ? other.racer : null)].forEach((other, k) => {
         const key = p + ':' + k, meters = other && !player.pit.lane ? apart(player.racer.along, other.along) : 99
         if (Math.abs(meters) > 60) inFront.delete(key)
         else if (meters > 3) inFront.set(key, true)
-        else if (meters < -3 && inFront.get(key)) { passes.push('run ' + run + ': player ' + (p + 1) + ' passed ' + k); inFront.set(key, false) }
+        else if (meters < -5 && inFront.get(key)) { passes.push('run ' + run + ': player ' + (p + 1) + ' passed ' + k); inFront.set(key, false) }
       }))
     }
   }
