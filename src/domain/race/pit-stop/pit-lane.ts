@@ -10,13 +10,13 @@ const BRAKES = 26, PUSH = 14, SAY_IT = 180, MERGE = 30
 /** Near the entry, a player who steers to the right wants to go in, so the autopilot lets go. */
 export const wantsIn = (stop: PitStop, track: map.Track, along: number, steer: number) => stop.near && steer > 0.15 && map.fromLine(track, along) > track.pitLane!.entry[0] - 15
 
-/** A car that drives into the lane at the entry is taken over. useless: there is nothing to change any more. */
-export function enter(stop: PitStop, track: map.Track, car: Car, near: number, useless: boolean) {
+/** A car that drives into the lane at the entry is taken over. useless: there is nothing to change any more. wants: this player really wants to go in. */
+export function enter(stop: PitStop, track: map.Track, car: Car, near: number, useless: boolean, wants = true) {
   const pit = track.pitLane
   if (!pit || stop.lane) { stop.near = false; return }
   const place = map.locate(track, car.x, car.z, near), along = map.fromLine(track, place.along)
   stop.near = !useless && along > pit.entry[0] - SAY_IT && along < pit.entry[1]
-  if (!stop.near || along < pit.entry[0] || place.offset < track.halfWidth + 0.4 || car.speed < 1 || car.spinning > 0 || car.wrecked > 0) return
+  if (!stop.near || !wants || along < pit.entry[0] || place.offset < track.halfWidth + 0.4 || car.speed < 1 || car.spinning > 0 || car.wrecked > 0) return
   stop.near = false; stop.choosing = 0
   stop.lane = { step: 'in', along, offset: place.offset }
 }

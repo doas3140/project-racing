@@ -29,6 +29,10 @@ export type Emergencies = nascar.emergencies.Emergencies
 export const EMERGENCIES: Partial<Record<SeriesName, typeof nascar.emergencies>> = { nascar: nascar.emergencies }
 /** Games where the tires wear out. There the crew always does the same: new tires and a repair. */
 export const TIRE_WEAR: Partial<Record<SeriesName, typeof nascar.tireWear>> = { nascar: nascar.tireWear }
+export type Steering = nascar.laneSteering.Steering
+export const createSteering = (): Steering => nascar.laneSteering.create()
+/** Games where the stick chooses a side of the road, and the car steers itself. */
+export const LANE_STEERING: Partial<Record<SeriesName, typeof nascar.laneSteering>> = { nascar: nascar.laneSteering }
 
 /** How many laps or parts a race has. chosen: the laps from the menu. */
 export const laps = (name: SeriesName, chosen: number) => SERIES[name].parts ?? chosen * (SERIES[name].lapsTimes ?? 1)

@@ -13,8 +13,8 @@ import * as games from '../games/api.ts'
 import * as traffic from '../race/traffic/api.ts'
 import type { Button } from './buttons.ts'
 
-/** autopilot: how much the car helps with steering, from 0 to 1. */
-export type Player = { autopilot: number, driver: Driver, car: cars.Car, racer: race.Racer, pit: pitStop.PitStop, pocket: items.Pocket }
+/** autopilot: how much the car helps with steering, from 0 to 1. steering: where the player wants to drive, in games where the car steers itself. */
+export type Player = { autopilot: number, driver: Driver, car: cars.Car, racer: race.Racer, pit: pitStop.PitStop, pocket: items.Pocket, steering: games.Steering }
 
 /**
  * Everything that changes while you play. It is plain data without any code in it,
@@ -40,7 +40,7 @@ export type State = {
 
 export function createPlayer(track: Track, number: number, driver: Driver, name: games.SeriesName, autopilot = games.SERIES[name].autopilot): Player {
   const { place, racer } = race.lineUp(track, number)
-  return { autopilot, driver, racer, car: cars.create(place.x, place.z, place.heading, games.SERIES[name].car), pit: pitStop.create(), pocket: items.createPocket() }
+  return { autopilot, driver, racer, car: cars.create(place.x, place.z, place.heading, games.SERIES[name].car), pit: pitStop.create(), pocket: items.createPocket(), steering: games.createSteering() }
 }
 
 export const createTraffic = (track: Track, name: games.SeriesName) => games.SERIES[name].traffic ? traffic.create(track, games.SERIES[name].car) : []

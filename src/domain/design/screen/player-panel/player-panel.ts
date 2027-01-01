@@ -59,7 +59,7 @@ export function createPlayerPanel(player: number) {
     plan.hidden = !pit.plan
     if (pit.plan) { text(planName, TITLES[pit.plan]); plan.style.setProperty('--tire', COLORS[pit.plan]) }
     damage.hidden = car.damage === 0; damage.style.setProperty('--share', Math.round(car.damage * 100) + '%'); damage.dataset.bad = String(car.damage > 0.65)
-    autopilot.hidden = !!state.computers[player]
+    autopilot.hidden = !!state.computers[player] || !!games.LANE_STEERING[state.series]
     const percent = Math.round(state.players[player].autopilot * 100), hands = state.controls.seats[player] === null ? SLIDER_KEYS[player] : ['R ◀', '▶ R']
     text(help, percent ? percent + '%' : 'off'); autopilot.style.setProperty('--share', percent + '%'); const { least, most } = games.autopilotLimits(state.series); autopilot.style.setProperty('--least', least * 100 + '%'); autopilot.style.setProperty('--most', most * 100 + '%'); helpKeys.forEach((key, i) => text(key, hands[i]))
     const since = state.seconds, go = state.phase === 'race' && since < 1.1

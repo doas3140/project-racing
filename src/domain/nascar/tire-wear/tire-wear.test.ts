@@ -45,7 +45,7 @@ test('the crew does everything without a choice, and nobody is taken in with new
     const state = game.create(track, 'nascar'); game.start(state, track); state.phase = 'race'; state.traffic = []; state.emergencies.wait = Infinity
     const { car, racer, pit } = state.players[0], i = Math.round((track.length - 88) / track.step)
     Object.assign(car, { x: track.x[i] - track.dz[i] * 12, z: track.z[i] + track.dx[i] * 12, heading: Math.atan2(track.dx[i], track.dz[i]), vx: track.dx[i] * 60, vz: track.dz[i] * 60, speed: 60, wear, damage })
-    Object.assign(racer, { index: i, along: i * track.step })
+    Object.assign(racer, { index: i, along: i * track.step }); state.players[0].steering.lane = track.halfWidth + 1.5      // It steers into the pits
     let inLane = false, chose = false
     for (let k = 0; k < 120 * 12; k++) { game.step(state, track, game.STEP); inLane ||= pit.lane !== null; chose ||= pit.choosing > 0 }
     return { inLane, chose, lane: pit.lane, wear: car.wear, damage: car.damage }

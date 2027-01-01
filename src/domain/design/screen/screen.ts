@@ -23,6 +23,7 @@ import * as miniMap from './mini-map/api.ts'
 import * as navigation from './navigation/api.ts'
 import * as playerPanel from './player-panel/api.ts'
 import * as resultsScreen from './results/api.ts'
+import * as turnGauge from './turn-gauge/api.ts'
 
 /** Builds everything you see. It only reads the state of the game and never changes it. */
 export function createScreen(track: Track, name: games.SeriesName, press: (button: Button) => void, quality: Quality) {
@@ -42,6 +43,7 @@ export function createScreen(track: Track, name: games.SeriesName, press: (butto
   // Where the weather never changes, the signs are more useful than the weather
   const signs = games.EMERGENCIES[name] ? panels.map((panel, i) => { const sign = emergencySign.createEmergencySign(track, name, i); panel.root.append(sign.root); return sign }) : []
   const guides = games.SERIES[name].navigation ? panels.map((panel, i) => { const guide = navigation.createNavigation(track, i); panel.root.append(guide.root); return guide }) : []
+  const gauges = games.LANE_STEERING[name] ? panels.map((panel, i) => { const gauge = turnGauge.createTurnGauge(track, i); panel.root.append(gauge.root); return gauge }) : []
   bar.root.hidden = signs.length > 0
   race.append(...panels.map(panel => panel.root), split, bar.root)
   root.append(renderer.domElement, race, menu.root, pause.root, results.root, fps.root)
@@ -179,6 +181,7 @@ export function createScreen(track: Track, name: games.SeriesName, press: (butto
       maps[i].update(state)
       signs[i]?.update(state)
       guides[i]?.update(state)
+      gauges[i]?.update(state)
     })
   }
   function dispose() {

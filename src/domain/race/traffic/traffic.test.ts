@@ -39,6 +39,7 @@ test('ramming a pack makes a pile-up, and afterwards everybody drives again', ()
   while (last.racer.along < track.length * 0.42) run(state, 0.1)              // Now the pack is on the far straight
   const along = last.racer.along - 20, place = map.placeAt(track, along, last.lane)
   Object.assign(car, place, { vx: Math.sin(place.heading) * 84, vz: Math.cos(place.heading) * 84, speed: 84 })
+  state.players[0].steering.lane = last.lane
   Object.assign(racer, { along, index: map.locate(track, place.x, place.z, -1).index })
   run(state, 6, () => state.traffic.forEach((rival, i) => { if (rival.car.spinning > 0) spun.add(i) }))
   console.log('pile-up:', spun.size, 'cars')
