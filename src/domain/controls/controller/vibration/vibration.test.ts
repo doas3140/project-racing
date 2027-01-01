@@ -16,7 +16,7 @@ test('ramming the other car shakes both controllers, and just driving shakes non
   const real = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
   Object.defineProperty(globalThis, 'navigator', { value: { getGamepads: () => pads }, configurable: true })
   try {
-    const track = easyMap.create(), state = game.create(track)
+    const track = easyMap.create(), state = game.create(track, 'toys'); state.rivals = []
     game.start(state, track)
     state.phase = 'race'; state.controls.seats = [0, 1]
     const put = (player: number, along: number, speed: number) => {

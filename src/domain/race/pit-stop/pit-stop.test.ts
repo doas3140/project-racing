@@ -5,20 +5,19 @@ import * as map from '../../map/api.ts'
 import * as map1 from '../../formula/map/api.ts'
 import * as pitStop from './api.ts'
 
-const track = map1.create(), pit = track.pitLane!
+const track = map1.create()
 
-/** Player 1 drives along the start straight with the keys. side: where it wants to be, 9 is the pit lane. Returns what happened. */
-function pass(side: number, press?: string) {
+/** Player 1 comes to the start straight with dry tires in the rain. right: it holds the stick to the pit lane. Returns what happened. */
+function pass(right: boolean, press?: string) {
   const state = game.create(track)
-  game.start(state, track); state.phase = 'race'
+  game.start(state, track); state.phase = 'race'; state.field = []
   const { car, racer, pit: stop } = state.players[0], from = track.length - 170
   Object.assign(car, map.placeAt(track, from, 4)); Object.assign(racer, { along: from, index: map.locate(track, car.x, car.z, -1).index })
   const way = map.placeAt(track, from); Object.assign(car, { vx: Math.sin(way.heading) * 20, vz: Math.cos(way.heading) * 20, speed: 20 })
   let steps = 0, standing = 0, hinted = false, chose = false, grass = 0, inLane = false
   while (racer.along < track.length + 200 && steps++ < 120 * 60) {
-    const offset = map.locate(track, car.x, car.z, racer.index).offset, goal = map.placeAt(track, racer.along + 14, racer.along > track.length + pit.entry[1] ? 0 : Math.min(side, offset + 4))
-    const turn = Math.atan2(goal.x - car.x, goal.z - car.z) - car.heading, angle = Math.atan2(Math.sin(turn), Math.cos(turn)), { held } = state.controls
-    held.KeyW = car.speed < 40; held.KeyS = false; held.KeyA = angle > 0.03; held.KeyD = angle < -0.03
+    state.conditions.road.wetness = 90
+    state.controls.held.KeyW = true; state.controls.held.KeyD = right
     if (press && stop.choosing > 0) { if (!chose) state.controls.taps.push(press); chose = true }
     game.step(state, track, game.STEP)
     hinted ||= stop.near; inLane ||= stop.lane !== null
@@ -30,7 +29,7 @@ function pass(side: number, press?: string) {
 }
 
 test('in the formula race a car drives into the pit lane, gets new tires in 3 seconds, and the lap counts', () => {
-  const stop = pass(9.5, 'Digit3'), road = pass(0), nothing = pass(9.5)
+  const stop = pass(true, 'Digit3'), road = pass(false), nothing = pass(true)
   console.log('pit stop takes', stop.seconds.toFixed(1), 's, the road', road.seconds.toFixed(1), 's, so it costs', (stop.seconds - road.seconds).toFixed(1), 's')
   assert.deepEqual([stop.tire, stop.laps, stop.lane, stop.grass, stop.hinted], ['wet', 1, null, 0, true])
   assert.ok(Math.abs(stop.standing - pitStop.STAND_SECONDS) < 0.1, 'stood ' + stop.standing)

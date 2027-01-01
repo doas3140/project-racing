@@ -1,7 +1,14 @@
 # Formula
 
-Precision and strategy: a light car with a lot of grip.
+Status: in the game.
 
-- The circuit with sharp corners
-- A real pit lane, where the crew needs 3 seconds
-- The right tires for rain, snow and a dry road
+Drive one fast lap, then race for places on a circuit with sharp corners.
+
+## How it works now
+
+- Drive the [qualifying lap](qualifying/qualifying.md) yourself. You have one full charge to spend where you like.
+- Your time puts you on a grid of 12, including [ten rivals](field/field.md).
+- In the race the car drives itself. You choose when and where to [overtake](overtaking/overtaking.md).
+- Follow close behind to build charge. Pull out to boost, or press RB to get away.
+- Show one side, then take the other. A rival can only block once before it needs a rest.
+- If rain makes your tires wrong, hold right at the pit entrance and choose new tires. The crew takes 3 seconds.

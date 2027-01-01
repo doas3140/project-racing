@@ -2,14 +2,13 @@
 
 Status: in the game.
 
-Surprise boxes on the road, in every race. Each one gives you something to use. A game can have its own things in them.
+Only Toys has surprise boxes. Formula, NASCAR and Dakar have none.
 
-## In the game now
+## How it works now
 
-- Oil: a puddle behind you. Whoever drives into it spins out, also the computer cars
-- Shield: for 9 seconds nobody can spin you out or break your car
-- Rocket: about 2 seconds of a much stronger engine
-- Only in [NASCAR](../../nascar/nascar.md): a repair and a parachute, and no shield
-- The player who is behind gets a rocket more often. The one in front gets more oil and shields
-- Use it with RB or LB on a controller. On the keyboard: Space for player 1 and Enter for player 2
-- You can hold one at a time. A box comes back after 5 seconds
+- Drive through a box to pick up one item. The box comes back after 5 seconds.
+- Oil makes cars spin. A shield protects you for 9 seconds.
+- A rocket gives you more power for about 2 seconds. A parachute slows the other player for 3.5 seconds.
+- A repair can turn up when your car is damaged.
+- You get more rockets and parachutes when behind, more oil and shields in front.
+- Use RB or LB on a controller. Use Space for player 1 or Enter for player 2 on a keyboard.

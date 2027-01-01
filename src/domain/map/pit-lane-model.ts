@@ -31,7 +31,7 @@ export function createPitLane(track: Track, pit: PitLane, asphalt: THREE.Materia
   const add = (group: THREE.Group, geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, z: number) => { const mesh = new THREE.Mesh(geometry, material); mesh.position.set(x, y, z); mesh.receiveShadow = true; group.add(mesh); return mesh }
   const colors = [style.COLORS.red, style.COLORS.blue]
   pit.boxes.forEach((meters, player) => {
-    const group = put(meters, pit.box), paint = new THREE.MeshStandardMaterial({ color: colors[player], roughness: 0.6 })
+    const group = put(meters, pit.box), paint = new THREE.MeshStandardMaterial({ color: colors[player] ?? '#8d97a3', roughness: 0.6 })
     add(group, new THREE.BoxGeometry(2.6, 0.02, 6.4), line, 0, 0.022, 0)
     add(group, new THREE.BoxGeometry(2.2, 0.03, 6), paint, 0, 0.024, 0)
     add(group, new THREE.BoxGeometry(0.2, 1.1, 6.4), paint, -(track.wall + 0.2 - pit.box), 1.75, 0).castShadow = true          // A board on the fence

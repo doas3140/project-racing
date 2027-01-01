@@ -1,12 +1,13 @@
 # Project Racing
 
-Three racing games in one, for one or two players on the same screen: a penguin and a polar bear. Alone, you race against the computer.
+Four racing games in one, for one or two players on the same screen: a penguin and a polar bear. Alone, you race against the computer.
 
 | Game | What it is about |
 | --- | --- |
-| **Formula** | Precision and strategy: tires and a real pit lane |
-| **NASCAR** | The pack and contact: computer cars, emergencies, a pace car and boxes with parachutes on an oval |
+| **Formula** | Precision and tactics: a qualifying lap, 11 rivals to overtake, tires and a real pit lane |
+| **NASCAR** | The pack and contact: computer cars, emergencies, stages, pit stops and a pace car on an oval |
 | **Dakar** | Navigation and survival: a compass, trucks, sand hills, rocks and sandstorms from A to B |
+| **Toys** | For kids: toy karts in a giant play room, with surprise boxes |
 
 ## Start
 
@@ -19,4 +20,4 @@ npm run play
 
 ## Structure
 
-Everything is in `src/domain`. `formula`, `nascar` and `dakar` have their own car, map and rules, and never import from each other. `games` lists the three, and everything else is shared.
+Everything is in `src/domain`. `formula`, `nascar`, `dakar` and `toys` have their own car, map and rules, and never import from each other. `games` lists the four, and everything else is shared.

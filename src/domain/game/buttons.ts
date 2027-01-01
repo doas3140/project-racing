@@ -3,11 +3,11 @@ import * as championship from '../race/championship/api.ts'
 import type { State } from './state.ts'
 
 /** Every button in the menus. leave0 and leave1 remove the controller of player 1 or 2. */
-export type Button = 'play' | 'players1' | 'players2' | 'watch' | 'championship' | 'next' | 'formula' | 'nascar' | 'dakar' | 'laps5' | 'laps10' | 'swap' | 'leave0' | 'leave1' | 'controllers' | 'resume' | 'fullScreen' | 'brightness' | 'openMenu'
+export type Button = 'play' | 'players1' | 'players2' | 'watch' | 'championship' | 'next' | 'formula' | 'nascar' | 'dakar' | 'toys' | 'laps5' | 'laps10' | 'swap' | 'leave0' | 'leave1' | 'controllers' | 'resume' | 'fullScreen' | 'brightness' | 'openMenu'
 
 // How the buttons lie on the screen, so a stick can move between them.
 // The button that turns controllers off is for the mouse only. A controller that presses it could not turn them on again.
-const MENU: Button[][] = [['leave0', 'play', 'leave1'], ['leave0', 'players1', 'players2', 'leave1'], ['leave0', 'championship', 'watch', 'leave1'], ['leave0', 'formula', 'nascar', 'dakar', 'leave1'], ['leave0', 'laps5', 'laps10', 'leave1'], ['leave0', 'swap', 'leave1']]
+const MENU: Button[][] = [['leave0', 'play', 'leave1'], ['leave0', 'players1', 'players2', 'leave1'], ['leave0', 'championship', 'watch', 'leave1'], ['leave0', 'formula', 'nascar', 'dakar', 'toys', 'leave1'], ['leave0', 'laps5', 'laps10', 'leave1'], ['leave0', 'swap', 'leave1']]
 const PAUSE: Button[][] = [['resume'], ['fullScreen'], ['brightness'], ['openMenu']]
 const isLeave = (button: Button) => button === 'leave0' || button === 'leave1'
 

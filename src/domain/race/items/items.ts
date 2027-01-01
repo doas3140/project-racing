@@ -15,10 +15,11 @@ export type OnRoad = { taken: number[], oils: Oil[] }
 export const createPocket = (): Pocket => ({ holding: null, rocket: 0, shield: 0, parachute: 0 })
 export const create = (): OnRoad => ({ taken: [], oils: [] })
 
+/** Meters between two rows, when the track does not say it. */
 const EVERY = 480, FIRST = 170, LANES = [-0.72, -0.24, 0.24, 0.72], REACH = 2.3
 export const BOX_SECONDS = 5, OIL_SECONDS = 25, ROCKET_SECONDS = 2.4, SHIELD_SECONDS = 9, PARACHUTE_SECONDS = 3.5
-const OIL_SIZE = 2.7, OIL_BEHIND = 5.5, ROCKET_POWER = 2.3, PARACHUTE_DRAG = 0.006, WORTH_REPAIR = 0.05
-/** In a race without its own boxes. The one behind gets more rockets, so it can catch up. */
+const OIL_SIZE = 2.7, OIL_BEHIND = 5.5, ROCKET_POWER = 2.3, PARACHUTE_DRAG = 0.016, WORTH_REPAIR = 0.05
+/** In tests. The one behind gets more rockets, so it can catch up. */
 const USUAL: Boxes = { ahead: { oil: 0.5, shield: 0.38, rocket: 0.12 }, behind: { oil: 0.18, shield: 0.22, rocket: 0.6 } }
 
 export type Spot = { x: number, y: number, z: number, along: number, offset: number }
@@ -27,9 +28,9 @@ const ready = new WeakMap<map.Track, Spot[]>()
 export function spots(track: map.Track) {
   const known = ready.get(track)
   if (known) return known
-  const length = track.finish ?? track.length, rows = Math.floor((length - FIRST - 120) / EVERY) + 1
+  const length = track.finish ?? track.length, every = track.boxesEvery ?? EVERY, rows = Math.floor((length - FIRST - 120) / every) + 1
   const list = Array.from({ length: rows }, (_, row) => LANES.map(lane => {
-    const along = FIRST + row * EVERY, offset = lane * (track.halfWidth - 1), { x, z } = map.placeAt(track, along, offset)
+    const along = FIRST + row * every, offset = lane * (track.halfWidth - 1), { x, z } = map.placeAt(track, along, offset)
     return { x, y: track.ground?.(x, z) ?? 0, z, along, offset }
   })).flat()
   ready.set(track, list)

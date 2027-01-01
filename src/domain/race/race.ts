@@ -9,11 +9,12 @@ export const WAIT_FOR_COMPUTER = 10
 /** along: meters driven since the start line, negative on the grid. laps: the time of every finished lap. */
 export type Racer = { index: number, along: number, laps: number[], lapStart: number, finished: number | null, wrongWay: number, stuck: number }
 
-/** Meters behind the start line and to the right of the middle, for each player. */
-const GRID = [[-9, 2.8], [-12, -2.8]] as const
+/** The grid has rows of two. Meters behind the start line, between the rows, and to the side of the middle. */
+const FIRST = 9, ROW = 11, BEHIND = 3, ASIDE = 2.8
 
-export function lineUp(track: map.Track, player: number) {
-  const [along, offset] = GRID[player], place = map.placeAt(track, along, offset)
+/** slot: the place on the grid, starting with 0. */
+export function lineUp(track: map.Track, slot: number) {
+  const second = slot % 2, along = -FIRST - Math.floor(slot / 2) * ROW - second * BEHIND, place = map.placeAt(track, along, second ? -ASIDE : ASIDE)
   const racer: Racer = { index: map.locate(track, place.x, place.z, -1).index, along, laps: [], lapStart: 0, finished: null, wrongWay: 0, stuck: 0 }
   return { place, racer }
 }

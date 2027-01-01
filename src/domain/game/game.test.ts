@@ -66,7 +66,7 @@ test('the oval is wide, only turns left, and stock cars can race on it', () => {
   game.start(state, easy)
   for (let steps = 0; state.phase !== 'results' && steps < 120 * 300; steps++) { drive(state, 0, 0.8, easy); drive(state, 1, 0.72, easy); game.step(state, easy, game.STEP) }
   for (const { racer } of state.players) console.log('oval laps', racer.laps.map(race.showTime).join('  '))
-  assert.deepEqual(state.players.map(player => player.racer.laps.length), [4, 4])
+  assert.deepEqual(state.players.map(player => player.racer.laps.length), Array(2).fill(4 + state.emergencies.overtime))
 })
 
 test('long cars touch at the nose and the tail, and fit side by side', () => {
@@ -85,7 +85,7 @@ test('long cars touch at the nose and the tail, and fit side by side', () => {
 
 test('with full autopilot you only need the gas on the easy track, and no autopilot goes straight on', () => {
   const grass = (autopilot: number) => {
-    const state = game.create(easy)
+    const state = game.create(easy, 'dakar')
     game.start(state, easy)
     state.phase = 'race'
     state.players[0].autopilot = autopilot
@@ -101,11 +101,13 @@ test('with full autopilot you only need the gas on the easy track, and no autopi
 
 test('the right stick moves the autopilot a little, and it stays for the next race', () => {
   const state = game.create(track), hold = (key: string, seconds: number) => { state.controls.held[key] = true; for (let i = 0; i < 120 * seconds; i++) game.step(state, track, game.STEP); state.controls.held[key] = false }
-  game.start(state, track)
+  // In Formula you only steer yourself in the qualifying lap
+  const lap = () => { game.begin(state, track); state.phase = 'race' }
+  lap()
   hold('KeyE', 3); hold('Comma', 3)
   const now = () => state.players.map(player => Math.round(player.autopilot * 100))
   assert.deepEqual(now(), [80, 40])
-  game.start(state, track)
+  lap()
   assert.deepEqual(now(), [80, 40])
   game.chooseSeries(state, 'nascar'); game.start(state, track)
   assert.deepEqual(now(), [0, 0])
@@ -151,14 +153,14 @@ test('fog lights come on after the pit stop and keep the tires', () => {
 test('a race to watch ends in the menu, and the players drive again', () => {
   const state = game.create(track)
   game.press(state, track, 'watch')
-  assert.deepEqual([state.phase, state.computers.every(Boolean)], ['countdown', true])
+  assert.deepEqual([!!state.qualifying, state.computers.every(Boolean)], [true, true])
   state.phase = 'results'; game.press(state, track, 'play'); assert.ok(state.computers.every(Boolean))
   game.press(state, track, 'openMenu'); game.press(state, track, 'play'); assert.deepEqual(state.computers, [null, null])
 })
 
 test('alone, the computer drives the other car, and you have the whole keyboard', () => {
   const state = game.create(track)
-  game.press(state, track, 'players1'); game.press(state, track, 'play')
+  game.press(state, track, 'players1'); game.press(state, track, 'play'); game.start(state, track)
   assert.deepEqual(state.computers.map(Boolean), [false, true])
   state.phase = 'race'; state.controls.held.ArrowUp = true
   for (let i = 0; i < 120 * 4; i++) game.step(state, track, game.STEP)

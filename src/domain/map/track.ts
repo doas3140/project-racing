@@ -4,7 +4,7 @@ import * as math from '../math/api.ts'
  * A lane on the right, next to the start. from and to: where it is, in meters from the start line, negative before it.
  * entry: where a car can drive into it. lane and box: meters to the right of the middle. boxes: where each player stops.
  */
-export type PitLane = { from: number, to: number, entry: readonly [number, number], lane: number, box: number, boxes: readonly [number, number] }
+export type PitLane = { from: number, to: number, entry: readonly [number, number], lane: number, box: number, boxes: readonly number[] }
 
 /** A rock that a car can hit. along, offset: where it is on the road, or on its shortcut. */
 export type Rock = { x: number, y: number, z: number, radius: number, along: number, offset: number, shortcut: number | null }
@@ -18,11 +18,13 @@ export type Shortcut = { from: number, to: number, x: number, z: number, dx: num
  * lap: meters of one lap. On a way from A to B, meters of one part.
  * finish: meters from A to B. After that the line only leads back to A, far away from everything. Without it, the track is a circle.
  * ground: how high the ground is. Without it, everything is flat.
+ * boxesEvery: meters between two rows of surprise boxes.
  * stands: where the grandstands are, as meters along the road and to the side.
  * x, z: where each point is. dx, dz: which way the road goes there. bend: 1 / radius, positive to the left.
  */
 export type Track = {
   pitLane?: PitLane, rocks?: readonly Rock[], solids?: readonly Solid[], shortcuts?: readonly Shortcut[]
+  boxesEvery?: number
   count: number, step: number, length: number, halfWidth: number, wall: number, lap: number, finish?: number, ground?: (x: number, z: number) => number, stands: readonly (readonly [number, number])[]
   x: number[], z: number[], dx: number[], dz: number[], bend: number[]
 }

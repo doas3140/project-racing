@@ -9,6 +9,12 @@ Player 1 is a little to the left and player 2 a little to the right. Each engine
 - Rain hisses above the lower sound of wind. Both follow the [weather](../conditions/weather/weather.md).
 - Each second of the countdown gets a beep. The start sounds higher. A rising chime comes from the side of the player who finishes.
 
+## Formula
+
+- The end of your qualifying lap gets its own chime. In the race you hear the two nearest field cars fade in as they approach.
+- A bright ping means full charge. A rising rush of air starts the boost. A small falling note means it ran out.
+- Each pass in a streak sounds higher. Losing a place gives a soft low sound at most once every 2 seconds on your side.
+
 ## NASCAR
 
 - A burst tire bangs once and flaps faster as the car speeds up. At a standstill it goes quiet. The crew rattles a wheel gun four times, then a chime sends the car out.
@@ -20,6 +26,6 @@ Player 1 is a little to the left and player 2 a little to the right. Each engine
 
 `createSounds()` makes the Web Audio graph once. After each [game](../game/game.md) update, it reads the state. A low-pass filter softens each engine. Levels fade between changes and a compressor catches loud peaks.
 
-`raceCues` compares the latest readings with the last ones heard. The first reading after a break skips old events. The next flap, tick or turn of the wheel gun can still play. `raceEffects` makes short buffers in code, reuses them and stops active sources on mute.
+`formulaCues` and `raceCues` compare the latest readings with the last ones heard. The first reading after a break skips old events. Nearby engines follow the current cars right away. `formulaEffects` and `raceEffects` make short buffers in code, reuse them and stop active sources on mute.
 
 A key or pointer press wakes the audio. Controller presses try too, though the browser may still require a key or click. Menus, pauses and hidden tabs are quiet. Results have their own music and fireworks. Hot reload removes the listeners and closes the old audio context.

@@ -13,8 +13,8 @@ import * as games from '../games/api.ts'
 import * as traffic from '../race/traffic/api.ts'
 import type { Button } from './buttons.ts'
 
-/** autopilot: how much the car helps with steering, from 0 to 1. steering: where the player wants to drive, in games where the car steers itself. */
-export type Player = { autopilot: number, driver: Driver, car: cars.Car, racer: race.Racer, pit: pitStop.PitStop, pocket: items.Pocket, steering: games.Steering }
+/** autopilot: how much the car helps with steering, from 0 to 1. steering: where the player wants to drive, in games where the car steers itself. duel: how the player overtakes, in games where the car drives itself. */
+export type Player = { autopilot: number, driver: Driver, car: cars.Car, racer: race.Racer, pit: pitStop.PitStop, pocket: items.Pocket, steering: games.Steering, duel: games.Duel }
 
 /**
  * Everything that changes while you play. It is plain data without any code in it,
@@ -34,21 +34,34 @@ export type State = {
   championship: Championship | null   // all races one after another, for points
   items: items.OnRoad        // boxes that are gone, and oil
   traffic: traffic.Rival[]   // cars that the computer drives
+  field: games.Competitor[]  // other drivers who race for the places
+  rivals: games.Rival[]      // other karts that take boxes too
+  qualifying: games.Qualifying | null   // the lap before the race, while it runs
   emergencies: games.Emergencies   // what suddenly happens on the track, only in some races
   players: Player[], conditions: conditions.Conditions, controls: controls.Controls
 }
 
-export function createPlayer(track: Track, number: number, driver: Driver, name: games.SeriesName, autopilot = games.SERIES[name].autopilot): Player {
-  const { place, racer } = race.lineUp(track, number)
-  return { autopilot, driver, racer, car: cars.create(place.x, place.z, place.heading, games.SERIES[name].car), pit: pitStop.create(), pocket: items.createPocket(), steering: games.createSteering() }
+export function createPlayer(track: Track, number: number, driver: Driver, name: games.SeriesName, autopilot = games.SERIES[name].autopilot, slot = number): Player {
+  const { place, racer } = race.lineUp(track, slot)
+  return { autopilot, driver, racer, car: cars.create(place.x, place.z, place.heading, games.SERIES[name].car), pit: pitStop.create(), pocket: items.createPocket(), steering: games.createSteering(), duel: games.createDuel() }
 }
 
 export const createTraffic = (track: Track, name: games.SeriesName) => games.SERIES[name].traffic ? traffic.create(track, games.SERIES[name].car) : []
 
+/** slots: the places on the grid, first of the players and then of the others. Without qualifying the players start in front. */
+export const createField = (track: Track, name: games.SeriesName, slots?: number[]) => games.FIELD[name]?.create(track, slots?.slice(2) ?? Array.from({ length: games.FIELD[name].COUNT }, (_, i) => i + 2)) ?? []
+/** The toys start in front, so there is always somebody to catch. */
+export const createRivals = (track: Track, name: games.SeriesName) => games.RIVALS[name]?.create(track, Array.from({ length: games.RIVALS[name].COUNT }, (_, i) => i)) ?? []
+/** Everybody who counts for the places. The players come first. */
+export const racers = (state: Pick<State, 'players' | 'field' | 'rivals'>) => [...state.players, ...state.field, ...state.rivals].map(({ racer }) => racer)
+
+/** The first free place on the grid behind the toys. */
+export const backRow = (name: games.SeriesName) => games.RIVALS[name]?.COUNT ?? 0
+
 export const create = (track: Track, name: games.SeriesName = 'formula'): State => ({
   phase: 'menu', paused: false, totalLaps: 5, series: name, selected: 'play', brightness: 0.75, wantsFullScreen: false, countdown: 0, seconds: 0, leftover: 0, watch: false, computers: [null, null], championship: null,
-  items: items.create(), traffic: createTraffic(track, name), emergencies: games.createEmergencies(),
-  players: [createPlayer(track, 0, 'penguin', name), createPlayer(track, 1, 'polar-bear', name)],
+  items: items.create(), traffic: createTraffic(track, name), field: createField(track, name), rivals: createRivals(track, name), qualifying: null, emergencies: games.createEmergencies(),
+  players: [createPlayer(track, 0, 'penguin', name, undefined, backRow(name)), createPlayer(track, 1, 'polar-bear', name, undefined, backRow(name) + 1)],
   conditions: conditions.create(games.SERIES[name].climate), controls: controls.create(),
 })
 
@@ -83,6 +96,8 @@ export function repair(state: State) {
   }
   if (state.emergencies.paceCar) state.emergencies.paceCar.leader ??= 0       // Once it did not remember who is first
   if (!games.SERIES[state.series].traffic) state.traffic = []
-  for (const rival of state.traffic) rival.car = keep(rival.car, cars.create(0, 0, 0, rival.car.kind))
+  if (!games.FIELD[state.series]) state.field = []
+  if (!games.RIVALS[state.series]) state.rivals = []
+  for (const rival of [...state.traffic, ...state.field, ...state.rivals]) rival.car = keep(rival.car, cars.create(0, 0, 0, rival.car.kind))
   return state
 }

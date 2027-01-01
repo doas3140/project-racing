@@ -7,8 +7,8 @@ export const create = (): Championship => ({ round: 0, points: [0, 0], added: [0
 
 /** The points of the real NASCAR. The last race counts double, so the other player can still catch up there. */
 const WIN = 55, SECOND = 35, FASTEST_LAP = 1, LAST_RACE = 2
-export const RACES = games.NAMES.length
-export const raceOf = ({ round }: Championship) => games.NAMES[round]
+export const RACES = games.CHAMPIONSHIP.length
+export const raceOf = ({ round }: Championship) => games.CHAMPIONSHIP[round]
 export const isLast = ({ round }: Championship) => round === RACES - 1
 /** All races are done. Only true after the points of the last one were added. */
 export const isOver = (championship: Championship) => isLast(championship) && championship.winner !== null

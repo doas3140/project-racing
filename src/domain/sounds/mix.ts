@@ -7,6 +7,7 @@ const engines = {
   formula: { idle: 115, peak: 495, gears: [19, 34, 49, 65, 81, 100] },
   'stock-car': { idle: 52, peak: 195, gears: [18, 35, 54, 75, 96] },
   truck: { idle: 38, peak: 126, gears: [12, 24, 38, 53, 72] },
+  kart: { idle: 90, peak: 340, gears: [13, 27, 43] },
 }
 
 export function pitch(kind: Kind, speed: number) {

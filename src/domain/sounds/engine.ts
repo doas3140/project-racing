@@ -16,13 +16,14 @@ export function engine(context: AudioContext, output: AudioNode, detune: number)
   motor.start()
   rumble.start()
 
-  return (car: Car, time: number) => {
+  return (car: Car | undefined, time: number, loudness = 1) => {
+    if (!car) return ramp(level.gain, 0, time)
     const hz = pitch(car.kind, car.speed), gas = car.push > 0
     // A close pair beats roughly on the truck. The stock car has a deep sub-octave.
     const ratio = car.kind === 'truck' ? 0.91 : car.kind === 'stock-car' ? 0.5 : 1.99
     ramp(motor.frequency, hz, time)
     ramp(rumble.frequency, hz * ratio, time)
     ramp(filter.frequency, hz * (gas ? 3 : 2) + 100, time)
-    ramp(level.gain, car.wrecked ? 0 : gas ? 0.065 : 0.032, time, 0.06)
+    ramp(level.gain, car.wrecked ? 0 : loudness * (gas ? 0.065 : 0.032), time, 0.06)
   }
 }

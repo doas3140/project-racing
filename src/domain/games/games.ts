@@ -7,22 +7,25 @@ import * as math from '../math/api.ts'
 import * as nascar from '../nascar/api.ts'
 import type { Boxes } from '../race/items/api.ts'
 import type { Choice } from '../race/pit-stop/api.ts'
+import * as toys from '../toys/api.ts'
 
-export type MapName = 'circuit' | 'oval' | 'desert'
+export type MapName = 'circuit' | 'oval' | 'desert' | 'playroom'
 /** autopilot: how much it helps at the start, from 0 to 1. choices: what you can choose after every lap, or before an emergency.
  * parts: a race from A to B is driven once, and has this many parts instead of laps.
  * lapsTimes: short laps, so there are this many times more of them than the menu says for other races.
- * traffic: computer cars drive on the track too. boxes: what is in the surprise boxes, if it is special. navigation: you can get lost, so there is a compass and a map. */
+ * traffic: computer cars drive on the track too. boxes: what is in the surprise boxes. Without it there are none. navigation: you can get lost, so there is a compass and a map. */
 export type Series = { title: string, map: MapName, car: CarKind, autopilot: number, climate: Climate, choices: readonly Choice[], parts?: number, lapsTimes?: number, traffic?: boolean, boxes?: Boxes, navigation?: boolean }
-export type SeriesName = 'formula' | 'nascar' | 'dakar'
+export type SeriesName = 'formula' | 'nascar' | 'dakar' | 'toys'
 
-/** The three games. This directory is the only place that knows all of them. */
-export const SERIES: Record<SeriesName, Series> = { formula: formula.RULES, nascar: nascar.RULES, dakar: dakar.RULES }
+/** The four games. This directory is the only place that knows all of them. */
+export const SERIES: Record<SeriesName, Series> = { formula: formula.RULES, nascar: nascar.RULES, dakar: dakar.RULES, toys: toys.RULES }
 export const NAMES = Object.keys(SERIES) as SeriesName[]
+/** The races of a championship. The toys are only for fun. */
+export const CHAMPIONSHIP: readonly SeriesName[] = ['formula', 'nascar', 'dakar']
 /** Every kind of car: how it drives, how big it is, where the driver sits, and its parts. */
-export const KINDS = { formula: formula.car, 'stock-car': nascar.car, truck: dakar.car }
+export const KINDS = { formula: formula.car, 'stock-car': nascar.car, truck: dakar.car, kart: toys.car }
 /** Every track, with the land around it. */
-export const MAPS: Record<MapName, { create: () => Track, createLand: CreateLand }> = { circuit: formula.map, oval: nascar.map, desert: dakar.map }
+export const MAPS: Record<MapName, { create: () => Track, createLand: CreateLand }> = { circuit: formula.map, oval: nascar.map, desert: dakar.map, playroom: toys.map }
 export const RACE_MODELS: Partial<Record<SeriesName, typeof nascar.createModels>> = { nascar: nascar.createModels }
 
 export type Emergencies = nascar.emergencies.Emergencies
@@ -37,6 +40,20 @@ export type Steering = nascar.laneSteering.Steering
 export const createSteering = (): Steering => nascar.laneSteering.create()
 /** Games where the stick chooses a side of the road, and the car steers itself. */
 export const LANE_STEERING: Partial<Record<SeriesName, typeof nascar.laneSteering>> = { nascar: nascar.laneSteering }
+
+/** Games where the car drives itself, and the player overtakes. */
+export const DUELS: Partial<Record<SeriesName, typeof formula.overtaking>> = { formula: formula.overtaking }
+export type Duel = formula.overtaking.Duel
+export const createDuel = (): Duel => formula.overtaking.create()
+/** Games with other drivers who really race, and count for the places. */
+export const FIELD: Partial<Record<SeriesName, typeof formula.field>> = { formula: formula.field }
+export type Competitor = formula.field.Competitor
+/** Games with other karts that take surprise boxes too, and count for the places. */
+export const RIVALS: Partial<Record<SeriesName, typeof toys.rivals>> = { toys: toys.rivals }
+export type Rival = toys.rivals.Rival
+/** Games where a fast lap before the race decides who starts where. */
+export const QUALIFYING: Partial<Record<SeriesName, typeof formula.qualifying>> = { formula: formula.qualifying }
+export type Qualifying = formula.qualifying.Qualifying
 
 /** How many laps or parts a race has. chosen: the laps from the menu. */
 export const laps = (name: SeriesName, chosen: number) => SERIES[name].parts ?? chosen * (SERIES[name].lapsTimes ?? 1)

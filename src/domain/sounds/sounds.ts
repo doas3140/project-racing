@@ -4,10 +4,12 @@ import type { Track } from '../map/api.ts'
 import { hiss, noise, ramp, volume } from './audio.ts'
 import * as fireworks from '../race/podium/fireworks/api.ts'
 import { tone } from './effects.ts'
+import { engine } from './engine.ts'
+import { formulaCues, nearby } from './formula-cues.ts'
 import { countdownCue } from './mix.ts'
 import { playerSounds } from './player.ts'
 import { raceCues, type Cue } from './race-cues.ts'
-import { raceEffects } from './race-effects.ts'
+import { formulaEffects, raceEffects } from './race-effects.ts'
 
 export function createSounds() {
   let context: AudioContext | undefined
@@ -33,6 +35,9 @@ function listen(context: AudioContext) {
   let previous: number | undefined, audible = false, warned = 0
   let buttons: string[] = []
   let effects: ReturnType<typeof raceEffects> | undefined
+  let formula: ReturnType<typeof formulaEffects> | undefined
+  const rivals = players.map(() => [] as ReturnType<typeof engine>[])
+  let duels: ReturnType<typeof formulaCues>['heard'] | undefined
   let track: Track | undefined
   let heard: ReturnType<typeof raceCues>['heard'] | undefined
 
@@ -42,7 +47,10 @@ function listen(context: AudioContext) {
 
   function mute() {
     effects?.stop()
+    formula?.stop()
+    if (audible) for (const side of rivals) for (const drive of side) drive(undefined, context.currentTime)
     heard = undefined
+    duels = undefined
     if (audible) ramp(master.gain, 0, context.currentTime, 0.006)
     audible = false
   }
@@ -91,9 +99,22 @@ function listen(context: AudioContext) {
         effects.play(cue, cue.player === undefined ? master : players[cue.player].pan, time)
       }
     } else heard = undefined
+    if (games.DUELS[state.series]) {
+      const frame = formulaCues(state, duels)
+      duels = frame.heard
+      formula ??= formulaEffects(context, white)
+      for (const cue of frame.cues) formula.play(cue, players[cue.player].pan, time)
+    } else duels = undefined
     players.forEach((play, i) => {
       const bang = cues?.some(cue => cue.sound === 'bang' && cue.player === i)
-      play.update(state.players[i], time, audible, alone, !!bang)
+      play.update(state.players[i], time, audible, alone, !!bang, !!state.qualifying)
+      if (!duels || (alone && i)) return
+      const close = nearby(state, i)
+      while (rivals[i].length < close.length) rivals[i].push(engine(context, play.pan, rivals[i].length ? 17 : -17))
+      rivals[i].forEach((drive, j) => {
+        const next = close[j]
+        drive(next?.car, time, next ? 0.35 * (1 - next.meters / 60) ** 2 : 0)
+      })
     })
     const warnings = state.emergencies.stages.filter((stage, i) => stage === 'warned' && !(alone && i)).length + (state.emergencies.paceCar?.green === null ? 3 : 0)
     if (audible && warnings > warned) [880, 660, 880, 660].forEach((hz, i) => tone(context, master, time + i * 0.13, hz, 0.12, 0.2))

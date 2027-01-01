@@ -9,5 +9,5 @@ export type Size = { radius: number, reach: number }
 export type Wheels = readonly (readonly [number, number, number, number])[]
 /** Where the camera is: meters behind the car, and above it. */
 export type View = { back: number, up: number }
-export type CarKind = 'formula' | 'stock-car' | 'truck'
+export type CarKind = 'formula' | 'stock-car' | 'truck' | 'kart'
 

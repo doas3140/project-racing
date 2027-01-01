@@ -16,12 +16,14 @@ import * as style from '../art-style/cartoon-kart/api.ts'
 import * as cameras from '../camera/api.ts'
 import type { Quality } from '../quality/quality.ts'
 import * as conditionsBar from './conditions-bar/api.ts'
+import * as duelPanel from './duel-panel/api.ts'
 import * as emergencySign from './emergency-sign/api.ts'
 import * as fpsCounter from './fps-counter/api.ts'
 import * as menus from './menu/api.ts'
 import * as miniMap from './mini-map/api.ts'
 import * as navigation from './navigation/api.ts'
 import * as playerPanel from './player-panel/api.ts'
+import * as qualifyingBoard from './qualifying-board/api.ts'
 import * as resultsScreen from './results/api.ts'
 import * as turnGauge from './turn-gauge/api.ts'
 
@@ -44,8 +46,10 @@ export function createScreen(track: Track, name: games.SeriesName, press: (butto
   const signs = games.EMERGENCIES[name] ? panels.map((panel, i) => { const sign = emergencySign.createEmergencySign(track, name, i); panel.root.append(sign.root); return sign }) : []
   const guides = games.SERIES[name].navigation ? panels.map((panel, i) => { const guide = navigation.createNavigation(track, i); panel.root.append(guide.root); return guide }) : []
   const gauges = games.LANE_STEERING[name] ? panels.map((panel, i) => { const gauge = turnGauge.createTurnGauge(track, i); panel.root.append(gauge.root); return gauge }) : []
-  bar.root.hidden = signs.length > 0
-  race.append(...panels.map(panel => panel.root), split, bar.root)
+  const duels = games.DUELS[name] ? panels.map((panel, i) => { const duel = duelPanel.createDuelPanel(track, i); panel.root.append(duel.root); return duel }) : []
+  const board = qualifyingBoard.createQualifyingBoard()
+  bar.root.hidden = signs.length > 0 || games.SERIES[name].climate === 'steady'
+  race.append(...panels.map(panel => panel.root), split, bar.root, board.root)
   root.append(renderer.domElement, race, menu.root, pause.root, results.root, fps.root)
   const shade = document.createElement('div')                                // A dark glass over everything, for bright TVs
   shade.className = 'shade'
@@ -63,6 +67,10 @@ export function createScreen(track: Track, name: games.SeriesName, press: (butto
   scene.environment = environment.fromScene(weathers.createReflections(), 0.02).texture
   environment.dispose()
   const sky = weathers.createSky(scene, quality), land = games.MAPS[map].createLand(track, quality.nature), puffs = cars.createPuffs()
+  const field = games.FIELD[name]?.createField()
+  if (field) scene.add(field.root)
+  const toys = games.RIVALS[name]?.createRivals()
+  if (toys) scene.add(toys.root)
   const traffic = games.SERIES[name].traffic ? trafficModel.createTraffic(kind) : null
   const podium = podiums.createPodium(track, playerPanel.PLAYER_COLORS)
   const items = itemModels.createItems(track), emergencies = games.EMERGENCIES[name]?.createModel(track)
@@ -141,7 +149,9 @@ export function createScreen(track: Track, name: games.SeriesName, press: (butto
     })
     models?.update(state, games.raceLaps(state), racing)
     traffic?.update(state.traffic, rest, { night: darkness, seconds, dt })
-    puffs.update([...players, ...state.traffic].map(({ car }) => car), conditions.road.wetness, conditions.road.snow, time)
+    if (field) { field.root.visible = phase !== 'results' && !state.qualifying; field.update(state.field.map(({ car }) => car), rest, { night: darkness, seconds, dt }) }
+    if (toys) { toys.root.visible = phase !== 'results'; toys.update(state.rivals, rest, { night: darkness, seconds, dt }) }
+    puffs.update([...players, ...state.traffic, ...(state.qualifying ? [] : state.field), ...state.rivals].map(({ car }) => car), conditions.road.wetness, conditions.road.snow, time)
 
     race.hidden = !racing
     menu.root.hidden = phase !== 'menu'
@@ -150,8 +160,8 @@ export function createScreen(track: Track, name: games.SeriesName, press: (butto
     pause.root.hidden = !(racing && state.paused)
     results.root.hidden = phase !== 'results'
     const party = phase === 'results'
-    items.root.visible = racing
-    if (racing) items.update(state, shown, seconds)
+    items.root.visible = racing && !!games.SERIES[name].boxes
+    if (items.root.visible) items.update(state, shown, seconds)
     emergencies?.update(state.emergencies, { night: darkness, seconds, dt: time }, rest)
     if (emergencies && !racing) emergencies.root.visible = false
     podium.root.visible = fps.root.hidden = party
@@ -172,6 +182,7 @@ export function createScreen(track: Track, name: games.SeriesName, press: (butto
       return view(front, 0, 1, { x: 0, z: 0 })
     }
     bar.update(conditions)
+    board.update(state)
     // Alone, you get the whole screen
     const views = state.controls.alone && !state.watch ? 1 : 2
     split.hidden = views === 1
@@ -179,6 +190,8 @@ export function createScreen(track: Track, name: games.SeriesName, press: (butto
     chase.slice(0, views).forEach(({ camera, follow }, i) => {
       // Back behind the car just before it leaves
       follow(shown[i], seconds, state.paused ? 0 : dt, !!models && players[i].pit.lane?.step === 'standing' && players[i].pit.changing > 0.5)
+      // Everybody is alone on the track in the qualifying lap
+      if (state.qualifying) karts.forEach(({ model }, who) => { model.root.visible = who === i })
       focus.set(shown[i].x + Math.sin(shown[i].heading) * 24, shown[i].y, shown[i].z + Math.cos(shown[i].heading) * 24)
       view(camera, i / views, 1 / views, { x: shown[i].vx, z: shown[i].vz }, shown[i].fogLights)
       panels[i].update(state)
@@ -186,6 +199,7 @@ export function createScreen(track: Track, name: games.SeriesName, press: (butto
       signs[i]?.update(state)
       guides[i]?.update(state)
       gauges[i]?.update(state)
+      duels[i]?.update(state)
     })
   }
   function dispose() {

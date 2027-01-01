@@ -11,6 +11,6 @@ const DRAWN = [
   [780, 341], [765, 326], [774, 311], [800, 309],
 ] as const
 
-const PIT_LANE = { from: -95, to: 110, entry: [-90, -35], lane: 8.7, box: 10.4, boxes: [34, 20] } as const
+const PIT_LANE = { from: -95, to: 110, entry: [-90, -35], lane: 8.7, box: 10.4, boxes: [34, 20, 48, 62, 76] } as const
 
 export const create = () => map.build(DRAWN, { scale: 1.2, halfWidth: 7, wall: 12, smoothing: 300, pitLane: PIT_LANE })

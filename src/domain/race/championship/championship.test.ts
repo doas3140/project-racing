@@ -21,15 +21,16 @@ test('a championship goes through all races and ends in the menu', () => {
   const state = game.create(games.MAPS.circuit.create())
   const track = () => games.MAPS[games.SERIES[state.series].map].create()
   game.press(state, track(), 'championship')
-  for (const name of games.NAMES) {
-    if (state.phase !== 'countdown') game.arrive(state, track())
-    assert.deepEqual([state.phase, state.series], ['countdown', name])
+  for (const name of games.CHAMPIONSHIP) {
     const here = track()
+    if (state.series === 'formula') { assert.ok(state.qualifying); game.start(state, here) }
+    else game.arrive(state, here)
+    assert.deepEqual([state.phase, state.series], ['countdown', name])
     state.phase = 'race'; state.seconds = 200
     state.players.forEach(({ racer }, i) => { racer.finished = 100 + i; racer.laps = [100 + i] })
     game.step(state, here, game.STEP)
     assert.equal(state.phase, 'results')
-    if (name !== games.NAMES.at(-1)) game.press(state, here, 'next')
+    if (name !== games.CHAMPIONSHIP.at(-1)) game.press(state, here, 'next')
   }
   assert.ok(championship.isOver(state.championship!))
   game.press(state, track(), 'openMenu')

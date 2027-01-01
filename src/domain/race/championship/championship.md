@@ -2,7 +2,7 @@
 
 Status: in the game.
 
-All three races, one after another. Whoever has the most points at the end is the champion.
+Formula, NASCAR and Dakar, one after another. Whoever has the most points at the end is the champion.
 
 ## In the game now
 

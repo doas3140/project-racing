@@ -1,7 +1,7 @@
 import './results.css'
 import * as drivers from '../../../driver/api.ts'
 import * as buttons from '../../../game/buttons.ts'
-import type { State } from '../../../game/state.ts'
+import { racers as everyRacer, type State } from '../../../game/state.ts'
 import * as race from '../../../race/api.ts'
 import * as championship from '../../../race/championship/api.ts'
 import * as podium from '../../../race/podium/api.ts'
@@ -28,8 +28,9 @@ export function createResults() {
     if (now === shown) return
     shown = now
     const [first, second] = race.order(players.map(p => p.racer)), winner = players[first], fastest = Math.min(...players.map(p => race.bestLap(p.racer) ?? Infinity))
+    const everybody = race.order(everyRacer(state)), places = players.map((_, i) => everybody.indexOf(i) + 1), count = everybody.length
     const gap = winner.racer.finished !== null && players[second].racer.finished !== null ? players[second].racer.finished! - winner.racer.finished : null
-    root.querySelector('h2')!.textContent = podium.top(state).final ? drivers.NAMES[players[podium.top(state).player].driver] + ' is the champion!' : drivers.NAMES[winner.driver] + ' wins!'
+    root.querySelector('h2')!.textContent = podium.top(state).final ? drivers.NAMES[players[podium.top(state).player].driver] + ' is the champion!' : places[first] > 1 ? drivers.NAMES[winner.driver] + ' is number ' + places[first] + ' of ' + count + '!' : drivers.NAMES[winner.driver] + ' wins!'
     root.querySelector('p')!.textContent = (gap === null ? '' : 'By ' + gap.toFixed(2) + ' seconds. ') + (Number.isFinite(fastest) ? 'Fastest ' + word.toLowerCase() + ': ' + drivers.NAMES[players.find(p => race.bestLap(p.racer) === fastest)!.driver] + ', ' + race.showTime(fastest) : '')
     const way = buttons.onward(state)
     for (const button of onward) button.hidden = button.dataset.press !== way
@@ -48,6 +49,7 @@ export function createResults() {
       return lap >= laps ? '<td></td>'.repeat(3) : '<th>' + word + ' ' + (lap + 1) + '</th>' + players.map(p => '<td' + (p.racer.laps[lap] === fastest ? ' class="best"' : '') + '>' + race.showTime(p.racer.laps[lap] ?? null) + '</td>').join('')
     })).join('')
       + '<tr class="total">' + '<td></td>'.repeat((columns - 1) * 3) + '<th>Total</th>' + players.map(p => '<td>' + race.showTime(p.racer.finished) + '</td>').join('') + '</tr>'
+      + (count > players.length ? '<tr class="total">' + '<td></td>'.repeat((columns - 1) * 3) + '<th>Place</th>' + places.map(place => '<td>' + place + ' of ' + count + '</td>').join('') + '</tr>' : '')
     // The buttons must always be on the screen, so a card that is too high gets smaller
     const card = root.firstElementChild as HTMLElement
     card.style.zoom = '1'

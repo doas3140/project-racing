@@ -2,7 +2,7 @@ import './player-panel.css'
 import * as style from '../../art-style/cartoon-kart/api.ts'
 import * as drivers from '../../../driver/api.ts'
 import * as tires from '../../../driving-physics/car/tires/api.ts'
-import type { State } from '../../../game/state.ts'
+import { racers as everyRacer, type State } from '../../../game/state.ts'
 import type * as items from '../../../race/items/api.ts'
 import * as pitStop from '../../../race/pit-stop/api.ts'
 import * as race from '../../../race/api.ts'
@@ -42,14 +42,16 @@ export function createPlayerPanel(player: number) {
   let driver = ''
   const text = (element: HTMLElement, value: string) => { if (element.textContent !== value) element.textContent = value }
   function update(state: State) {
-    const { car, racer, pit } = state.players[player], position = race.order(state.players.map(p => p.racer)).indexOf(player) + 1
+    const { car, racer, pit } = state.players[player], position = race.order(everyRacer(state)).indexOf(player) + 1
     if (driver !== state.players[player].driver) { driver = state.players[player].driver; face.innerHTML = drivers.face(state.players[player].driver, PLAYER_COLORS[player]) }
     const { holding, rocket, shield } = state.players[player].pocket, working = rocket > 0 ? 'rocket' : shield > 0 ? 'shield' : null, shownItem = holding ?? working
     if (item.dataset.item !== (shownItem ?? '')) { item.dataset.item = shownItem ?? ''; icon.innerHTML = shownItem ? ICONS[shownItem] : '' }
     item.dataset.ready = String(!!holding); text(itemKey, holding && !state.computers[player] ? state.controls.seats[player] === null ? ITEM_KEYS[player] : 'RB' : '')
     const planned = games.laps(state.series, state.totalLaps), laps = games.raceLaps(state), { overtime } = state.emergencies, emergencies = games.EMERGENCIES[state.series], usual = games.SERIES[state.series].choices, choices = emergencies?.choices(state.emergencies, usual) ?? usual
-    text(place, position + '.')
-    text(lap, games.lapWord(state.series) + ' ' + race.lap(racer, laps) + '/' + laps)
+    tire.hidden = car.kind === 'kart'
+    item.hidden = !games.SERIES[state.series].boxes
+    text(place, state.qualifying ? '' : position + '.')
+    text(lap, state.qualifying ? 'Qualifying' : games.lapWord(state.series) + ' ' + race.lap(racer, laps) + '/' + laps)
     text(time, race.showTime(racer.finished !== null ? racer.finished : state.phase === 'race' ? state.seconds - racer.lapStart : 0))
     const previous = racer.laps.at(-1)
     text(last, previous === undefined ? '' : 'Last ' + race.showTime(previous) + (racer.laps.length > 1 ? '  Best ' + race.showTime(race.bestLap(racer)) : ''))
@@ -67,15 +69,15 @@ export function createPlayerPanel(player: number) {
     plan.hidden = !pit.plan
     if (pit.plan) { text(planName, TITLES[pit.plan]); plan.style.setProperty('--tire', COLORS[pit.plan]) }
     damage.hidden = car.damage === 0; damage.style.setProperty('--share', Math.round(car.damage * 100) + '%'); damage.dataset.bad = String(car.damage > 0.65)
-    autopilot.hidden = !!state.computers[player] || !!games.LANE_STEERING[state.series]
+    autopilot.hidden = !!state.computers[player] || !!games.LANE_STEERING[state.series] || !!games.DUELS[state.series]
     const percent = Math.round(state.players[player].autopilot * 100), hands = state.controls.seats[player] === null ? SLIDER_KEYS[player] : ['R ◀', '▶ R']
     text(help, percent ? percent + '%' : 'off'); autopilot.style.setProperty('--share', percent + '%'); const { least, most } = games.autopilotLimits(state.series); autopilot.style.setProperty('--least', least * 100 + '%'); autopilot.style.setProperty('--most', most * 100 + '%'); helpKeys.forEach((key, i) => text(key, hands[i]))
     const since = state.seconds, go = state.phase === 'race' && since < 1.1
-    text(big, state.phase === 'countdown' ? String(Math.ceil(state.countdown)) : go ? 'GO!' : racer.finished !== null ? 'Finished!' : '')
+    text(big, state.phase === 'countdown' ? String(Math.ceil(state.countdown)) : go ? 'GO!' : racer.finished !== null ? state.qualifying ? state.qualifying.board === null ? 'Lap done!' : '' : 'Finished!' : '')
     big.dataset.size = racer.finished !== null ? 'small' : ''
     if (state.phase === 'countdown') big.style.scale = String(1 + 0.35 * (state.countdown - Math.floor(state.countdown)))
     else big.style.scale = '1'
-    text(notice, state.controls.lost === player ? 'Controller lost. Use the keyboard, or press a button on it.' : car.wrecked > 0 ? 'Boom! Back in ' + Math.ceil(car.wrecked) : car.burning > 0 ? 'Your car is on fire!' : pit.changing > 0 ? (pit.next === 'lights' ? 'Adding lights…' : pit.next === 'repair' ? 'Repairing…' : pit.next === 'service' ? 'New tires and repair…' : 'Changing tires…') + (pit.lane ? ' ' + Math.ceil(pit.changing) : '') : pit.lane?.step === 'in' ? 'To the pit stop…' : car.spinning > 0 ? 'Crash!' : state.players[player].pocket.parachute > 0 ? 'Parachute! It slows you down' : burst ? 'Tire burst! Slowly to the pits' : car.cheer > 0 ? 'Nice hit!' : racer.wrongWay > 1 ? 'Wrong way!' : stageOver ? stageOver : pit.near ? 'Pit stop: keep right' : old ? 'Tires burst soon! Go to the pits' : car.slipstream > 0.45 ? 'Slipstream!' : '')
+    text(notice, state.controls.lost === player ? 'Controller lost. Use the keyboard, or press a button on it.' : car.wrecked > 0 ? 'Boom! Back in ' + Math.ceil(car.wrecked) : car.burning > 0 ? 'Your car is on fire!' : pit.changing > 0 ? (pit.next === 'lights' ? 'Adding lights…' : pit.next === 'repair' ? 'Repairing…' : pit.next === 'service' ? 'New tires and repair…' : 'Changing tires…') + (pit.lane ? ' ' + Math.ceil(pit.changing) : '') : pit.lane?.step === 'in' ? 'To the pit stop…' : car.spinning > 0 ? 'Crash!' : state.players[player].pocket.parachute > 0 ? 'Parachute! It slows you down' : burst ? 'Tire burst! Slowly to the pits' : car.cheer > 0 ? 'Nice hit!' : racer.wrongWay > 1 ? 'Wrong way!' : stageOver ? stageOver : pit.near ? 'Pit stop: keep right' : old ? 'Tires burst soon! Go to the pits' : car.slipstream > 0.45 && !games.DUELS[state.series] ? 'Slipstream!' : '')
     const low = notice.textContent!.startsWith('Tires burst') || (!!stageOver && notice.textContent === stageOver)
     notice.dataset.small = String(notice.textContent === 'Slipstream!' || low)
     notice.dataset.low = String(low)

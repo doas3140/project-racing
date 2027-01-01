@@ -1,3 +1,6 @@
 export * as car from './car/api.ts'
+export * as field from './field/api.ts'
 export * as map from './map/api.ts'
+export * as overtaking from './overtaking/api.ts'
+export * as qualifying from './qualifying/api.ts'
 export * from './rules.ts'

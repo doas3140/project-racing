@@ -41,4 +41,4 @@ It's a game, so it can be a little bit crazy.
 - [Championship](championship/championship.md): all races one after another, for points
 - After a race: a [podium](podium/podium.md) with fireworks
 - The [computer](computer-driver/computer-driver.md) can drive for both players
-- [Items](items/items.md): oil, a shield and a rocket from surprise boxes
+- [Items](items/items.md): oil, a shield and a rocket from surprise boxes, only in Toys

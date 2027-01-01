@@ -15,7 +15,7 @@ export const create = (luck = Math.random()): ComputerDriver => ({ luck, lane: 0
 type Player = { car: Car, racer: Racer, pit: pitStop.PitStop }
 
 /** How hard it dares to drive through a corner with perfect grip, and how hard it plans to brake, in meters per second every second. */
-const CORNER: Record<CarKind, number> = { formula: 26, 'stock-car': 24, truck: 13 }, BRAKE: Record<CarKind, number> = { formula: 22, 'stock-car': 16, truck: 10 }
+const CORNER: Record<CarKind, number> = { formula: 26, 'stock-car': 24, truck: 13, kart: 22 }, BRAKE: Record<CarKind, number> = { formula: 22, 'stock-car': 16, truck: 10, kart: 20 }
 const LOOK_AHEAD = 220, SEES_CARS = 75, CAR_WIDTH = 4.2, CHANGE_LANE = 10
 /** It goes to the crew when its tires miss this much grip, and wants a repair from this damage on. */
 const BAD_TIRES = 0.12, BAD_DAMAGE = 0.3, BAD_FOG = 45, THINK_SECONDS = 1.5, DARING = 0.6, SEES_ROCKS = 130, CAREFUL = 50

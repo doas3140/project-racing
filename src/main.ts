@@ -17,14 +17,15 @@ function findState(fresh: game.State): game.State {
 
 const state = findState(game.create(games.MAPS.circuit.create()))
 const stopListening = controls.listen(state.controls)
-const audio = sounds.createSounds()
+// Silent while developing, so testing does not disturb anybody. Add ?sound to the address to hear it.
+const audio = import.meta.env.DEV && !location.search.includes('sound') ? null : sounds.createSounds()
 let world = build()
 if (!game.fits(state, world.track)) game.openMenu(state, world.track)
 
 // The race that was chosen: its track, its cars and everything that is made for them.
 function build() {
   const name = state.series, { map } = games.SERIES[name], track = games.MAPS[map].create()
-  const screen = screens.createScreen(track, name, button => game.press(state, track, button), import.meta.env.DEV ? quality.LIGHT : quality.FULL)
+  const screen = screens.createScreen(track, name, button => game.press(state, track, button), import.meta.env.DEV && !location.search.includes('full') ? quality.LIGHT : quality.FULL)
   return { name, track, screen }
 }
 
@@ -40,7 +41,7 @@ function loop(now: number) {
   }
   const { track, screen } = world
   game.update(state, track, elapsed)
-  audio.update(state)
+  audio?.update(state)
   if (state.wantsFullScreen) { state.wantsFullScreen = false; screen.toggleFullScreen() }
   screen.draw(state, now / 1000, elapsed)
 }
@@ -51,7 +52,7 @@ if (import.meta.hot) {
   import.meta.hot.dispose(data => {
     cancelAnimationFrame(frame)
     stopListening()
-    audio.dispose()
+    audio?.dispose()
     world.screen.dispose()
     data.state = state
   })

@@ -1,4 +1,5 @@
 import type { Cue } from './race-cues.ts'
+import type { FormulaCue } from './formula-cues.ts'
 
 const wave = (cycles: number) => Math.sin(2 * Math.PI * cycles)
 
@@ -24,6 +25,28 @@ function clips(context: AudioContext, white: AudioBuffer) {
     })
   }
 
+  return { clip, bells }
+}
+
+function formulaClips(context: AudioContext, white: AudioBuffer) {
+  const { clip, bells } = clips(context, white)
+  let breath = 0
+  return {
+    full: bells([1320, 1760], 0.045, 0.105),
+    boost: clip(0.48, (t, air) => {
+      breath += (0.08 + t) * (air - breath)
+      const rise = wave(240 * t + 830 * t * t)
+      return (0.29 * breath + 0.073 * rise) * Math.min(1, t * 18) * (1 - t / 0.48)
+    }),
+    empty: clip(0.14, t => 0.075 * wave(720 * t - 1500 * t * t) * Math.exp(-24 * t)),
+    pass: bells([660, 830, 990], 0.067, 0.135),
+    lost: bells([330, 247], 0.09, 0.078),
+    lap: bells([784, 1047, 1319, 1568], 0.09, 0.14),
+  }
+}
+
+function raceClips(context: AudioContext, white: AudioBuffer) {
+  const { clip, bells } = clips(context, white)
   function crowd(cheer: boolean) {
     let breath = 0
     return clip(1.05, (t, air) => {
@@ -61,9 +84,12 @@ function clips(context: AudioContext, white: AudioBuffer) {
   }
 }
 
-export function raceEffects(context: AudioContext, white: AudioBuffer) {
-  const sounds = clips(context, white), playing = new Set<AudioBufferSourceNode>()
-  function play({ sound, level = 1, rate = 1 }: Cue, output: AudioNode, time: number) {
+export const raceEffects = (context: AudioContext, white: AudioBuffer) => effects<Cue['sound']>(context, raceClips(context, white))
+export const formulaEffects = (context: AudioContext, white: AudioBuffer) => effects<FormulaCue['sound']>(context, formulaClips(context, white))
+
+function effects<Name extends string>(context: AudioContext, sounds: Record<Name, AudioBuffer>) {
+  const playing = new Set<AudioBufferSourceNode>()
+  function play({ sound, level = 1, rate = 1 }: { sound: Name, level?: number, rate?: number }, output: AudioNode, time: number) {
     const source = context.createBufferSource()
     source.buffer = sounds[sound]
     source.playbackRate.value = rate
