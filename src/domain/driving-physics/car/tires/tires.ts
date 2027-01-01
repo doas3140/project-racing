@@ -23,3 +23,7 @@ export const missing = (tire: Tire, wetness: number, asphaltTemperature: number,
 
 /** How much of the engine reaches the road, from 0 to 1. The wrong tires spin or swim on the water, so the car is also slower when it goes straight. */
 export const traction = (missing: number) => 1 - 0.85 * missing
+
+const WORN: readonly (readonly [number, number])[] = [[0, 1], [0.6, 0.97], [0.85, 0.88], [1, 0.66], [1.3, 0.42]]
+/** How much of its grip a used tire still has. wear: 0 is new, 1 is worn out. */
+export const worn = (wear: number) => math.readCurve(WORN, wear)

@@ -15,3 +15,4 @@ The oval for [stock cars](../../games/games.md). In the [farmland](../../map/far
 ## Ideas
 
 - Corners that lean to the inside, like on real ovals
+- The pit lane is on the right, on the outside, before and after the start line

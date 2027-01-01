@@ -80,7 +80,7 @@ export function repair(state: State) {
     player.autopilot = games.limitAutopilot(state.series, player.autopilot)
     car.kind = games.SERIES[state.series].car
     if (!tires.TIRES.includes(car.tire)) car.tire = 'dry'
-    if (pit.next !== null && !pitStop.CHOICES.includes(pit.next)) pit.next = null
+    if (pit.next !== null && pit.next !== 'service' && !pitStop.CHOICES.includes(pit.next)) pit.next = null
     if (pit.lane && state.phase !== 'race') pit.lane = null
   }
   if (!games.SERIES[state.series].traffic) state.traffic = []

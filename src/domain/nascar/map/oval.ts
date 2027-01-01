@@ -10,4 +10,7 @@ const DRAWN = [[0, 0], ...half(1), ...half(-1)] as [number, number][]
 // A long row of grandstands on the outside, next to the start
 const STANDS = [-110, -91, -72, -53, -34, 16, 35, 54, 73, 92].map(along => [along, 17.5] as const)
 
-export const create = () => map.build(DRAWN, { scale: 1, halfWidth: 11, wall: 15, smoothing: 900, stands: STANDS })
+// On the outside too, so you go there from the fast lane. It is long, because these cars are fast.
+const PIT_LANE = { from: -225, to: 165, entry: [-215, -95], lane: 12.6, box: 13.7, boxes: [34, 14] } as const
+
+export const create = () => map.build(DRAWN, { scale: 1, halfWidth: 11, wall: 15, smoothing: 900, stands: STANDS, pitLane: PIT_LANE })

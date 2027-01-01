@@ -1,7 +1,7 @@
 import type { Car } from '../../driving-physics/car/car.ts'
 import * as map from '../../map/api.ts'
 import * as math from '../../math/api.ts'
-import { open, type PitStop } from './pit-stop.ts'
+import { open, service, type PitStop } from './pit-stop.ts'
 
 /** 100 km/h, in meters per second. */
 const SPEED_LIMIT = 28
@@ -10,19 +10,19 @@ const BRAKES = 26, PUSH = 14, SAY_IT = 180, MERGE = 30
 /** Near the entry, a player who steers to the right wants to go in, so the autopilot lets go. */
 export const wantsIn = (stop: PitStop, track: map.Track, along: number, steer: number) => stop.near && steer > 0.15 && map.fromLine(track, along) > track.pitLane!.entry[0] - 15
 
-/** A car that drives into the lane at the entry is taken over. lastLap: there is nothing to change any more. */
-export function enter(stop: PitStop, track: map.Track, car: Car, near: number, lastLap: boolean) {
+/** A car that drives into the lane at the entry is taken over. useless: there is nothing to change any more. */
+export function enter(stop: PitStop, track: map.Track, car: Car, near: number, useless: boolean) {
   const pit = track.pitLane
   if (!pit || stop.lane) { stop.near = false; return }
   const place = map.locate(track, car.x, car.z, near), along = map.fromLine(track, place.along)
-  stop.near = !lastLap && along > pit.entry[0] - SAY_IT && along < pit.entry[1]
+  stop.near = !useless && along > pit.entry[0] - SAY_IT && along < pit.entry[1]
   if (!stop.near || along < pit.entry[0] || place.offset < track.halfWidth + 0.4 || car.speed < 1 || car.spinning > 0 || car.wrecked > 0) return
-  stop.near = false
+  stop.near = false; stop.choosing = 0
   stop.lane = { step: 'in', along, offset: place.offset }
 }
 
-/** Drives a car through the lane: into the box of this player, and out again when the crew is done. */
-export function drive(stop: PitStop, track: map.Track, car: Car, player: number, dt: number) {
+/** Drives a car through the lane: into the box of this player, and out again when the crew is done. choices: the player decides what the crew does. */
+export function drive(stop: PitStop, track: map.Track, car: Car, player: number, choices: boolean, dt: number) {
   const pit = track.pitLane, { lane } = stop
   if (!lane) return
   if (!pit || car.wrecked > 0) { leave(stop); return }
@@ -32,7 +32,7 @@ export function drive(stop: PitStop, track: map.Track, car: Car, player: number,
     const allowed = Math.min(SPEED_LIMIT, Math.sqrt(2 * BRAKES * Math.max(0, left)))
     speed = Math.max(0.5, math.approach(speed, allowed, (speed > allowed ? 45 : PUSH) * dt))
     if (left < 32) goal = pit.box
-    if (left < 0.1) { lane.step = 'standing'; speed = 0; open(stop) }
+    if (left < 0.1) { lane.step = 'standing'; speed = 0; if (choices) open(stop); else service(stop) }
   } else if (lane.step === 'standing') {
     speed = 0
     if (stop.choosing <= 0 && !stop.next) lane.step = 'out'

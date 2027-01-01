@@ -26,6 +26,8 @@ export const MAPS: Record<MapName, { create: () => Track, createLand: CreateLand
 export type Emergencies = nascar.emergencies.Emergencies
 /** Games where things suddenly happen on the track. There, you choose what to do when one comes, and not after every lap. */
 export const EMERGENCIES: Partial<Record<SeriesName, typeof nascar.emergencies>> = { nascar: nascar.emergencies }
+/** Games where the tires wear out. There the crew always does the same: new tires and a repair. */
+export const TIRE_WEAR: Partial<Record<SeriesName, typeof nascar.tireWear>> = { nascar: nascar.tireWear }
 
 /** How many laps or parts a race has. chosen: the laps from the menu. */
 export const laps = (name: SeriesName, chosen: number) => SERIES[name].parts ?? chosen

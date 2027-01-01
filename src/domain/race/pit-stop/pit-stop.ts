@@ -15,13 +15,16 @@ export const POWER_WHILE_CHANGING = 0.35
 
 /** A car in the pit lane. along: meters from the start line, offset: meters to the right of the middle. */
 export type Lane = { step: 'in' | 'standing' | 'out', along: number, offset: number }
-/** choosing: seconds left to choose. changing: seconds until the crew is done. next: what they are working on.
+/** choosing: seconds left to choose. changing: seconds until the crew is done. next: what they are working on. service: new tires and a repair, without a choice.
  * plan: how to drive until the emergency is behind you. lane: null on the road. near: the pit lane comes soon, so the screen can say it. */
-export type PitStop = { choosing: number, changing: number, next: Exclude<Choice, Plan> | null, plan: Plan | null, lane: Lane | null, near: boolean }
+export type PitStop = { choosing: number, changing: number, next: Exclude<Choice, Plan> | 'service' | null, plan: Plan | null, lane: Lane | null, near: boolean }
 export const create = (): PitStop => ({ choosing: 0, changing: 0, next: null, plan: null, lane: null, near: false })
 
 /** Opens after the start line or before an emergency, while the car drives on. */
 export const open = (stop: PitStop) => { stop.choosing = CHOOSE_SECONDS }
+
+/** The crew starts right away, and there is nothing to choose. */
+export const service = (stop: PitStop) => { stop.choosing = 0; stop.next = 'service'; stop.changing = STAND_SECONDS }
 
 export function choose(stop: PitStop, now: { tire: tires.Tire, fogLights: boolean, damage: number }, next: Choice) {
   if (stop.choosing <= 0) return

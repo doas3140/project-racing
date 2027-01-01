@@ -2,7 +2,8 @@
 
 The pack and contact: heavy, very fast cars on an oval.
 
-- The weather stays the same, and nobody changes tires. [Emergencies](emergencies/emergencies.md) make you decide
+- [Tires wear out](tire-wear/tire-wear.md), so you need a pit stop in the middle of the race
+- The weather stays the same. [Emergencies](emergencies/emergencies.md) make you decide
 - After a crash the [pace car](emergencies/pace-car/pace-car.md) brings everybody together
 - Seven computer cars drive in packs
 - Slipstream behind another car

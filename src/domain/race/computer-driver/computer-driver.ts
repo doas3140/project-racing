@@ -27,10 +27,10 @@ const courage = ({ luck }: ComputerDriver, seconds: number, behind: number) =>
 const bestTire = (road: Road) => tires.TIRES.reduce((a, b) => tires.grip(b, road.wetness, road.temperature, road.snow) > tires.grip(a, road.wetness, road.temperature, road.snow) ? b : a)
 const missing = (car: Car, road: Road) => tires.missing(car.tire, road.wetness, road.temperature, road.snow)
 
-/** One step of driving. others: every other car. behind: meters to the other player, negative when it is in front. box: where a box is that it would like, or null. */
-export function drive(driver: ComputerDriver, { car, racer, pit }: Player, others: readonly Car[], behind: number, box: number | null, track: map.Track, road: Road, seconds: number, dt: number): Pedals {
+/** One step of driving. others: every other car. behind: meters to the other player, negative when it is in front. box: where a box is that it would like, or null. wantsStop: it has another reason to go to the crew. */
+export function drive(driver: ComputerDriver, { car, racer, pit }: Player, others: readonly Car[], behind: number, box: number | null, track: map.Track, road: Road, seconds: number, dt: number, wantsStop = false): Pedals {
   const brave = courage(driver, seconds, behind), speed = Math.max(0, car.speed)
-  const grip = tires.grip(car.tire, road.wetness, road.temperature, road.snow)
+  const grip = tires.worn(car.wear) * tires.grip(car.tire, road.wetness, road.temperature, road.snow)
   // The fastest speed that is still slow enough for every corner ahead
   let wanted = Infinity
   const perMeter = track.count / track.length
@@ -45,15 +45,15 @@ export function drive(driver: ComputerDriver, { car, racer, pit }: Player, other
     driver.lane = math.approach(driver.lane, freeLane(driver.lane, 0, way.halfWidth - 2, ahead), CHANGE_LANE * dt)
     return { gas: speed < CAREFUL ? 1 : 0, brake: 0, steer: help.steerTo(car, map.placeOnShortcut(way, at.along + 8 + speed * 0.3, driver.lane)) }
   }
-  const goal = wantsPit({ car, racer, pit }, track, road) ? track.halfWidth + 2.5 : freeLane(driver.lane, box ?? (driver.luck - 0.5) * 3, track.halfWidth - 2.5, inTheWay(car, racer, others, track))
+  const goal = wantsPit({ car, racer, pit }, track, road, wantsStop) ? track.halfWidth + 2.5 : freeLane(driver.lane, box ?? (driver.luck - 0.5) * 3, track.halfWidth - 2.5, inTheWay(car, racer, others, track))
   driver.lane = math.approach(driver.lane, goal, CHANGE_LANE * dt)
   const steer = help.steerTo(car, map.placeAt(track, racer.along + 7 + speed * 0.32, driver.lane))
   return { gas: speed < wanted ? 1 : 0, brake: speed > wanted + 1.5 ? math.clamp((speed - wanted) / 12, 0.1, 1) : 0, steer }
 }
 
 // Through the crew's lane, if there is one and the tires are wrong. It comes near on the right side.
-function wantsPit({ car, racer, pit }: Player, track: map.Track, road: Road) {
-  return !!track.pitLane && pit.near && missing(car, road) > BAD_TIRES && map.fromLine(track, racer.along) > track.pitLane.entry[0] - 45
+function wantsPit({ car, racer, pit }: Player, track: map.Track, road: Road, wantsStop: boolean) {
+  return !!track.pitLane && pit.near && (wantsStop || missing(car, road) > BAD_TIRES) && map.fromLine(track, racer.along) > track.pitLane.entry[0] - 45
 }
 
 type Obstacle = { offset: number, meters: number }

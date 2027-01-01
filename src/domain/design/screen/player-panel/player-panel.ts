@@ -29,14 +29,14 @@ export function createPlayerPanel(player: number) {
   const root = document.createElement('div')
   root.className = 'player-panel'
   root.innerHTML = '<div class="who"><div class="face"></div><span class="place"></span></div><div class="laps"><strong></strong><div class="lap-time"></div><div class="last"></div></div>'
-    + '<div class="item"><svg viewBox="0 0 64 64"></svg><kbd></kbd></div><div class="notice" role="status"></div><div class="big"></div><div class="damage"><span>Damage</span><div><i></i></div></div><div class="tire"><i></i><span></span></div><div class="autopilot"><span>Autopilot <b></b></span><div class="rail"><i></i><u></u></div><small><kbd></kbd> less <em></em> more <kbd></kbd></small></div><div class="speed"><strong></strong> km/h</div>'
+    + '<div class="item"><svg viewBox="0 0 64 64"></svg><kbd></kbd></div><div class="notice" role="status"></div><div class="big"></div><div class="damage"><span>Damage</span><div><i></i></div></div><div class="tire"><i></i><span></span></div><div class="plan" hidden><i></i><span></span></div><div class="autopilot"><span>Autopilot <b></b></span><div class="rail"><i></i><u></u></div><small><kbd></kbd> less <em></em> more <kbd></kbd></small></div><div class="speed"><strong></strong> km/h</div>'
     + '<div class="choice"><h2>Choose one <span class="cost"></span> <b></b></h2><div class="options">' + pitStop.CHOICES.map(tire => '<div data-tire="' + tire + '" style="--tire:' + COLORS[tire] + '"><kbd></kbd><i></i><strong>' + TITLES[tire] + '</strong><span>' + GOOD_FOR[tire] + '</span></div>').join('') + '</div></div>'
   const find = (selector: string) => root.querySelector(selector) as HTMLElement
   const face = find('.face'), place = find('.place'), lap = find('.laps strong'), time = find('.lap-time'), last = find('.last'), notice = find('.notice'), big = find('.big'), tire = find('.tire'), tireName = find('.tire span'), speed = find('.speed strong'), choice = find('.choice'), left = find('.choice b'), cost = find('.cost')
   const options = [...root.querySelectorAll<HTMLElement>('.options > div')]
   const autopilot = find('.autopilot'), help = find('.autopilot b'), helpKeys = [...root.querySelectorAll<HTMLElement>('.autopilot kbd')]
   const item = find('.item'), icon = find('.item svg'), itemKey = find('.item kbd')
-  const damage = find('.damage')
+  const damage = find('.damage'), plan = find('.plan'), planName = find('.plan span')
   let driver = ''
   const text = (element: HTMLElement, value: string) => { if (element.textContent !== value) element.textContent = value }
   function update(state: State) {
@@ -53,8 +53,11 @@ export function createPlayerPanel(player: number) {
     text(last, previous === undefined ? '' : 'Last ' + race.showTime(previous) + (racer.laps.length > 1 ? '  Best ' + race.showTime(race.bestLap(racer)) : ''))
     text(speed, String(Math.round(Math.abs(car.speed) * 3.6)))
     text(tireName, (car.kind === 'truck' ? 'Sand tires' : NAMES[car.tire]) + (car.fogLights ? ' + lights' : '')); tire.style.setProperty('--tire', tires.TIRE_COLORS[car.tire])
-    // With emergencies nobody changes tires. What you decided is more useful there
-    if (emergencies) { text(tireName, pit.plan ? TITLES[pit.plan] : 'Normal'); tire.style.setProperty('--tire', pit.plan ? COLORS[pit.plan] : '#2fae5b') }
+    const wear = games.TIRE_WEAR[state.series], lapsLeft = wear ? wear.lapsLeft(car) : 0, old = !!wear?.almostGone(car) && !pit.lane && racer.finished === null && racer.laps.length + 1 < laps
+    tire.dataset.wear = String(!!wear)
+    if (wear) { text(tireName, lapsLeft > 0 ? 'Tires: ' + lapsLeft.toFixed(1) + ' laps' : 'Tires are worn out'); tire.style.setProperty('--life', Math.round(Math.max(0, 1 - car.wear) * 100) + '%'); tire.style.setProperty('--tire', car.wear > 0.78 ? '#e02a1c' : car.wear > 0.5 ? '#ffb400' : '#2fae5b') }
+    plan.hidden = !pit.plan
+    if (pit.plan) { text(planName, TITLES[pit.plan]); plan.style.setProperty('--tire', COLORS[pit.plan]) }
     damage.hidden = car.damage === 0; damage.style.setProperty('--share', Math.round(car.damage * 100) + '%'); damage.dataset.bad = String(car.damage > 0.65)
     autopilot.hidden = !!state.computers[player]
     const percent = Math.round(state.players[player].autopilot * 100), hands = state.controls.seats[player] === null ? SLIDER_KEYS[player] : ['R ◀', '▶ R']
@@ -64,8 +67,8 @@ export function createPlayerPanel(player: number) {
     big.dataset.size = racer.finished !== null ? 'small' : ''
     if (state.phase === 'countdown') big.style.scale = String(1 + 0.35 * (state.countdown - Math.floor(state.countdown)))
     else big.style.scale = '1'
-    text(notice, state.controls.lost === player ? 'Controller lost. Use the keyboard, or press a button on it.' : car.wrecked > 0 ? 'Boom! Back in ' + Math.ceil(car.wrecked) : car.burning > 0 ? 'Your car is on fire!' : pit.changing > 0 ? (pit.next === 'lights' ? 'Adding lights…' : pit.next === 'repair' ? 'Repairing…' : 'Changing tires…') + (pit.lane ? ' ' + Math.ceil(pit.changing) : '') : pit.lane?.step === 'in' ? 'To the pit stop…' : car.spinning > 0 ? 'Crash!' : state.players[player].pocket.parachute > 0 ? 'Parachute! It slows you down' : car.cheer > 0 ? 'Nice hit!' : racer.wrongWay > 1 ? 'Wrong way!' : pit.near ? 'Pit stop: keep right' : car.slipstream > 0.45 ? 'Slipstream!' : '')
-    notice.dataset.small = String(notice.textContent === 'Slipstream!')
+    text(notice, state.controls.lost === player ? 'Controller lost. Use the keyboard, or press a button on it.' : car.wrecked > 0 ? 'Boom! Back in ' + Math.ceil(car.wrecked) : car.burning > 0 ? 'Your car is on fire!' : pit.changing > 0 ? (pit.next === 'lights' ? 'Adding lights…' : pit.next === 'repair' ? 'Repairing…' : pit.next === 'service' ? 'New tires and repair…' : 'Changing tires…') + (pit.lane ? ' ' + Math.ceil(pit.changing) : '') : pit.lane?.step === 'in' ? 'To the pit stop…' : car.spinning > 0 ? 'Crash!' : state.players[player].pocket.parachute > 0 ? 'Parachute! It slows you down' : car.cheer > 0 ? 'Nice hit!' : racer.wrongWay > 1 ? 'Wrong way!' : pit.near ? 'Pit stop: keep right' : old ? 'Old tires! Pit stop before the start line' : car.slipstream > 0.45 ? 'Slipstream!' : '')
+    notice.dataset.small = String(notice.textContent === 'Slipstream!' || notice.textContent!.startsWith('Old tires'))
     choice.dataset.open = String(pit.choosing > 0)
     if (pit.choosing > 0) {
       const keys = state.controls.seats[player] === null ? KEY_NAMES[player] : BUTTON_NAMES

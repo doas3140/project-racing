@@ -92,21 +92,24 @@ export const wetness = (emergency: Emergency, along: number, careful: boolean, t
 export const roadAhead = (emergency: Emergency, along: number, careful: boolean, road: Road, track: map.Track): Road =>
   emergency.kind === 'water' && ahead(emergency, along, track) < SEES ? { ...road, wetness: Math.max(road.wetness, careful ? WET_CAREFUL : WET) } : road
 
-type Entry = { car: Car, racer: Racer }
+type Entry = { car: Car, racer: Racer, pit?: pitStop.PitStop }
 
 /** Behind the pace car, nobody may drive as fast as they want. */
 export function obey({ paceCar }: Emergencies, pedals: Pedals, { car, racer }: Entry, other: Entry): Pedals {
   if (!paceCar || racer.finished !== null) return pedals
-  const inFront = other.racer.along > racer.along && other.car.wrecked === 0 && other.racer.finished === null
+  const inFront = other.racer.along > racer.along && other.car.wrecked === 0 && !other.pit?.lane && other.racer.finished === null
   return pace.obey(paceCar, pedals, { along: racer.along, speed: car.speed }, inFront ? { along: other.racer.along, speed: other.car.speed } : null)
 }
+
+// Next to the pits, a player who wants to go in or out has enough to do.
+const atPits = ({ along, length }: Emergency, track: map.Track) => { const { pitLane } = track, meters = map.fromLine(track, along); return !!pitLane && meters + length > pitLane.entry[0] - 60 && meters < pitLane.to + 20 }
 
 // Somewhere far in front of all players. Nobody may drive there right now.
 function find(players: Entry[], rivals: Entry[], track: map.Track, random: () => number): Emergency | null {
   for (let tries = 0; tries < 40; tries++) {
     const kind = (['fuel', 'water', 'accident'] as const)[Math.floor(random() * 3)], found = make(kind, random() * track.length, Math.floor(random() * 3) - 1, track)
     if (kind === 'water' && Math.abs(track.bend[Math.floor((found.along + 60) / track.step) % track.count]) < CORNER) continue
-    if (players.some(({ racer }) => ahead(found, racer.along, track) < FAR)) continue
+    if (players.some(({ racer }) => ahead(found, racer.along, track) < FAR) || atPits(found, track)) continue
     if (rivals.every(({ racer }) => { const meters = ahead(found, racer.along, track); return meters > CARS_AWAY || meters < -found.length - 10 })) return found
   }
   return null
@@ -134,12 +137,12 @@ export function update(state: Emergencies, players: (Entry & { pit: pitStop.PitS
   state.seconds += dt
   players.forEach(({ racer, pit }, i) => {
     const meters = ahead(now, racer.along, track)
-    if (state.stages[i] === 'far' && meters < WARN) { state.stages[i] = 'warned'; if (racer.finished === null) pitStop.open(pit) }
+    if (state.stages[i] === 'far' && meters < WARN) { state.stages[i] = 'warned'; if (racer.finished === null && !pit.lane) pitStop.open(pit) }
     else if (state.stages[i] === 'warned' && (meters < -now.length - 8 || meters > WARN + 100)) { state.stages[i] = 'passed'; pitStop.forget(pit) }
   })
-  for (const { car, racer } of [...players, ...rivals]) {
+  for (const { car, racer, pit } of [...players, ...rivals] as Entry[]) {
     const meters = ahead(now, racer.along, track)
-    if (car.wrecked > 0 || racer.finished !== null || meters > 60) continue
+    if (car.wrecked > 0 || racer.finished !== null || pit?.lane || meters > 60) continue
     const careful = players.some(player => player.car === car && player.pit.plan === 'careful')
     if (careful) car.safe = Math.max(car.safe, 0.1)                          // It cannot spin out or break
     if (now.kind === 'accident') crashing.hitRocks(car, solid(now, track))
@@ -152,7 +155,7 @@ export function update(state: Emergencies, players: (Entry & { pit: pitStop.PitS
   // After an accident the pace car comes, and everybody has time to decide again
   if (now.kind === 'accident' && metersLeft > PACE_CAR_METERS) {
     state.paceCar = pace.create(Math.max(...players.map(({ racer }) => racer.along)))
-    for (const { pit } of players) pitStop.open(pit)
+    for (const { pit } of players) if (!pit.lane) pitStop.open(pit)
   }
   state.now = null
   state.wait = math.between(PAUSE[0], PAUSE[1], random)

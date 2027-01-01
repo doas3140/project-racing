@@ -137,17 +137,19 @@ export function step(state: State, track: map.Track, dt: number) {
   const emergencies = games.EMERGENCIES[state.series], { now } = state.emergencies, { road } = state.conditions
   // For the computer, an emergency is like rocks on the road
   const seen = players.map(({ racer }) => emergencies && now ? { ...track, rocks: emergencies.obstacles(now, racer.along, track) } : track)
+  const wear = games.TIRE_WEAR[state.series], metersLeft = (player: Player) => track.lap * games.laps(state.series, state.totalLaps) - player.racer.along
   const careful = (player: Player) => player.pit.plan === 'careful'
   const wishes = players.map((player, i) => computers[i]
-    ? computerDriver.drive(computers[i], player, everyone.filter(car => car !== player.car), players[1 - i].racer.along - player.racer.along, player.pocket.holding ? null : items.nextBox(state.items, track, player.racer.along, computers[i].lane), seen[i], emergencies && now ? emergencies.roadAhead(now, player.racer.along, careful(player), road, track) : road, state.seconds, dt)
+    ? computerDriver.drive(computers[i], player, everyone.filter(car => car !== player.car), players[1 - i].racer.along - player.racer.along, player.pocket.holding ? null : items.nextBox(state.items, track, player.racer.along, computers[i].lane), seen[i], emergencies && now ? emergencies.roadAhead(now, player.racer.along, careful(player), road, track) : road, state.seconds, dt, wear?.computerStops(player.car, computers[i].luck, metersLeft(player), track))
     : controls.pedals(state.controls, i))
   const pedals = wishes.map((wish, i) => emergencies ? emergencies.obey(state.emergencies, wish, players[i], players[1 - i]) : wish)
   const bumps = players.map(player => player.car.bump), wrecks = players.map(player => player.car.wrecked > 0)
   players.forEach((player, i) => {
     const { pit, car, racer } = player
     if (racer.finished !== null) { if (pit.lane) pitStop.leave(pit); pit.near = false; return }
-    pitStop.enter(pit, track, car, racer.index, racer.laps.length + 1 >= games.laps(state.series, state.totalLaps))
-    pitStop.drive(pit, track, car, i, dt)
+    pitStop.enter(pit, track, car, racer.index, racer.laps.length + 1 >= games.laps(state.series, state.totalLaps) || (!!wear && !wear.worthIt(car)))
+    pitStop.drive(pit, track, car, i, !wear, dt)
+    if (!pit.lane && car.wrecked === 0) wear?.update(car, track, dt)
   })
   drivingPhysics.step([...players.map((player, i) => ({
     car: player.car, near: player.racer.index, power: pitStop.power(player.pit) * items.power(player.pocket), autopilot: computers[i] || pitStop.wantsIn(player.pit, track, player.racer.along, pedals[i].steer) ? 0 : player.autopilot, inPit: player.pit.lane !== null, wetness: emergencies && now ? emergencies.wetness(now, player.racer.along, careful(player), track) : 0, ghost: player.racer.finished !== null,
@@ -156,7 +158,7 @@ export function step(state: State, track: map.Track, dt: number) {
     pedals: traffic.pedals(rival, everyone, track, road, emergencies ? emergencies.route(state.emergencies, rival.racer.along, rival.lane, track) : undefined) }))], track, state.conditions, state.seconds, dt)
   traffic.update(state.traffic, rivalWrecks, everyone, track, state.conditions.road, state.seconds, dt)
   useItems(state, track, everyone, dt)
-  emergencies?.update(state.emergencies, players, state.traffic, track, track.lap * games.laps(state.series, state.totalLaps) - Math.max(...players.map(({ racer }) => racer.along)), dt)
+  emergencies?.update(state.emergencies, players, state.traffic, track, Math.min(...players.map(metersLeft)), dt)
   players.forEach((player, i) => { if (!computers[i]) controls.feelHit(state.controls, i, bumps[i], player.car.bump) })
 
   players.forEach((player, i) => {
@@ -168,6 +170,7 @@ export function step(state: State, track: map.Track, dt: number) {
     const ready = pitStop.update(player.pit, dt)
     if (ready === 'lights') player.car.fogLights = true
     else if (ready === 'repair') damage.repair(player.car)
+    else if (ready === 'service') { damage.repair(player.car); player.car.wear = 0 }
     else if (ready) player.car.tire = ready
     if (wrecks[i] && player.car.wrecked === 0) { putBack(player, seen[i]); damage.renew(player.car) }
     if (!player.pit.lane) rescue(player, seen[i], pedals[i], dt)

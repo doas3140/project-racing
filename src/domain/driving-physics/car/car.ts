@@ -21,20 +21,21 @@ export type Pedals = { gas: number, brake: number, steer: number }
 /** heading 0 looks along +z. slide: 0 holding the road to 1 sliding. bump: how hard it just hit something.
  * spinning: seconds until a spin ends, spin: which way (1 or -1), safe: seconds in which it cannot spin out or break, cheer: seconds to celebrate a good hit.
  * damage: 0 is new, 1 is broken. burning: seconds until it blows up, wrecked: seconds until it comes back.
+ * wear: of the tires, 0 is new and 1 is worn out.
  * y, vy: how high it is and how fast it goes up. air: seconds since it left the ground. pitch: nose up, roll: right side up, in radians.
  * slipstream: how much it hides from the wind behind another car, from 0 to 1. */
 export type Car = {
   kind: kinds.CarKind
   x: number, z: number, vx: number, vz: number, heading: number
   steer: number, speed: number, push: number, turn: number, slide: number, bump: number, wheelTurn: number, onGrass: boolean
-  tire: tires.Tire, wing: aerodynamics.Wing, fogLights: boolean
+  tire: tires.Tire, wear: number, wing: aerodynamics.Wing, fogLights: boolean
   spinning: number, spin: number, safe: number, cheer: number
   damage: number, burning: number, wrecked: number
   y: number, vy: number, air: number, pitch: number, roll: number, slipstream: number
 }
 
 export const create = (x: number, z: number, heading: number, kind: kinds.CarKind = 'formula'): Car => ({
-  kind, x, z, heading, vx: 0, vz: 0, steer: 0, speed: 0, push: 0, turn: 0, slide: 0, bump: 0, wheelTurn: 0, onGrass: false, tire: 'dry', wing: KINDS[kind].DRIVING.wing, fogLights: false,
+  kind, x, z, heading, vx: 0, vz: 0, steer: 0, speed: 0, push: 0, turn: 0, slide: 0, bump: 0, wheelTurn: 0, onGrass: false, tire: 'dry', wear: 0, wing: KINDS[kind].DRIVING.wing, fogLights: false,
   spinning: 0, spin: 0, safe: 0, cheer: 0,
   damage: 0, burning: 0, wrecked: 0,
   y: 0, vy: 0, air: 0, pitch: 0, roll: 0, slipstream: 0,
@@ -59,12 +60,12 @@ export function step(car: Car, pedals: Pedals, around: Around, dt: number) {
   const density = physics.airDensity(around.airTemperature)
   const headwind = -(around.wind.x * fx + around.wind.z * fz)
   const air = aerodynamics.forces(car.wing, forward + headwind, density)
-  const hold = tires.grip(car.tire, around.wetness, around.asphaltTemperature, around.snow) * (around.onGrass ? 0.76 : 1)
+  const worn = tires.worn(car.wear), hold = worn * tires.grip(car.tire, around.wetness, around.asphaltTemperature, around.snow) * (around.onGrass ? 0.76 : 1)
   const touch = car.air > 0.12 ? 0 : 1                                         // In the air the wheels do nothing
   const grip = touch * tireGrip * hold * (physics.GRAVITY + air.downforce / mass)
 
   // Forwards and backwards
-  const missing = around.onGrass ? 0 : tires.missing(car.tire, around.wetness, around.asphaltTemperature, around.snow)
+  const missing = around.onGrass ? 0 : 1 - worn * (1 - tires.missing(car.tire, around.wetness, around.asphaltTemperature, around.snow))
   let push = 0
   if (pedals.gas > 0) push += pedals.gas * (around.onGrass ? 0.8 : 1) * around.power * tires.traction(missing) * Math.min(bestPush, power / mass / Math.max(speed, 1))
   // A light press already brakes hard, so a tap is enough.
