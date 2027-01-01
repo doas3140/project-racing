@@ -45,11 +45,9 @@ export function createPlayer(track: Track, number: number, driver: Driver, name:
 
 export const createTraffic = (track: Track, name: games.SeriesName) => games.SERIES[name].traffic ? traffic.create(track, games.SERIES[name].car) : []
 
-export const createEmergencies = (): games.Emergencies => ({ wait: 9, seconds: 0, now: null, stages: ['far', 'far'], paceCar: null })
-
 export const create = (track: Track, name: games.SeriesName = 'formula'): State => ({
   phase: 'menu', paused: false, totalLaps: 5, series: name, selected: 'play', brightness: 0.75, wantsFullScreen: false, countdown: 0, seconds: 0, leftover: 0, watch: false, computers: [null, null], championship: null,
-  items: items.create(), traffic: createTraffic(track, name), emergencies: createEmergencies(),
+  items: items.create(), traffic: createTraffic(track, name), emergencies: games.createEmergencies(),
   players: [createPlayer(track, 0, 'penguin', name), createPlayer(track, 1, 'polar-bear', name)],
   conditions: conditions.create(games.SERIES[name].climate), controls: controls.create(),
 })

@@ -23,7 +23,7 @@ export function createResults() {
   const points = root.querySelector<HTMLElement>('.points')!, onward = [...root.querySelectorAll<HTMLElement>('button.play')]
   function update(state: State) {
     const { players, totalLaps, series: name, championship: cup } = state
-    const laps = games.laps(name, totalLaps), word = games.lapWord(name)
+    const planned = games.laps(name, totalLaps), laps = games.raceLaps(state), word = games.lapWord(name)
     const now = JSON.stringify([name, players.map(p => [p.driver, p.racer.laps]), cup, innerWidth, innerHeight])
     if (now === shown) return
     shown = now
@@ -36,7 +36,7 @@ export function createResults() {
     const stages = games.STAGES[name], racers = players.map(p => p.racer)
     points.hidden = !cup && !stages
     if (!cup && stages) {
-      const more = stages.points(racers, laps)
+      const more = stages.points(racers, planned)
       points.innerHTML = '<h3>' + games.SERIES[name].title + ' points</h3>' + championship.racePoints(racers).map(({ place, fastestLap }, i) => '<span style="--player:' + PLAYER_COLORS[i] + '"><b>' + (place + more[i] + fastestLap) + '</b> ' + drivers.NAMES[players[i].driver] + ' <small class="parts">Race ' + place + ', stages ' + more[i] + (fastestLap ? ', fastest lap ' + fastestLap : '') + '</small></span>').join('')
     }
     if (cup) points.innerHTML = '<h3>' + label(cup) + '</h3>' + players.map((p, i) => '<span style="--player:' + PLAYER_COLORS[i] + '"><b>' + cup.points[i] + '</b> ' + drivers.NAMES[p.driver] + ' <small>+' + cup.added[i] + '</small></span>').join('') + (cup.round === championship.RACES - 2 ? '<p>The last race counts double!</p>' : '')

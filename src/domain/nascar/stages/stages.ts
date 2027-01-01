@@ -21,8 +21,8 @@ export function over(racers: Racer[], laps: number) {
 /** All stage points of each player until now. */
 export const points = (racers: Racer[], laps: number) => racers.map((_, player) => over(racers, laps).reduce((sum, { winner }) => sum + POINTS[winner === player ? 0 : 1], 0))
 
-/** Which stage it is, starting with 1, and how many laps it still has. leader: the laps that the first player has finished. */
-export function now(leader: number, laps: number) {
-  const all = [...ends(laps), laps], stage = all.findIndex(end => leader < end)
+/** Which stage it is, starting with 1, and how many laps it still has. leader: the laps that the first player has finished. overtime: laps at the end that were added. */
+export function now(leader: number, laps: number, overtime = 0) {
+  const all = [...ends(laps), laps + overtime], stage = all.findIndex(end => leader < end)
   return stage < 0 ? { stage: COUNT, left: 0 } : { stage: stage + 1, left: all[stage] - leader }
 }

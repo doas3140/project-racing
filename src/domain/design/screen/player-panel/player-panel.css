@@ -24,7 +24,7 @@
 .item kbd { position: absolute; left: 50%; bottom: -1em; translate: -50% 0; font: 700 1.15em/1.45 var(--font); background: #1c7c3a; color: #fff; border-radius: .6em; padding: 0 .6em; } .item kbd:empty { display: none; }
 
 .player-panel[data-whole=true] { width: 100%; } .player-panel[data-whole=true] .choice { width: 52em; }
-.options :is([data-tire=push], [data-tire=careful]) i { border-width: .2em; background: var(--tire); }
+.options :is([data-tire=push], [data-tire=careful], [data-tire=inside], [data-tire=outside]) i { border-width: .2em; background: var(--tire); }
 .tire[data-wear=true] i { border-width: .2em; background: radial-gradient(circle, var(--navy) 34%, #0000 37%), conic-gradient(var(--tire) var(--life), #8d8672 0); }
 .plan { position: absolute; right: 1.4em; bottom: 5.6em; display: flex; align-items: center; gap: .5em; background: var(--cream); color: var(--navy); border: .24em solid var(--navy); border-radius: 2em; padding: .3em 1em .3em .4em; } .plan[hidden] { display: none; } .plan span { font-size: 1.3em; } .plan i { width: 1.4em; aspect-ratio: 1; border-radius: 50%; border: .2em solid var(--navy); background: var(--tire); }
 .player-panel .notice[data-low=true] { top: 36%; }

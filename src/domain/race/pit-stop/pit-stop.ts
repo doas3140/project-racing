@@ -1,11 +1,12 @@
 import * as tires from '../../driving-physics/car/tires/api.ts'
 
-/** How to drive past an emergency: with more power, or slower and safe. */
-export type Plan = 'push' | 'careful'
+/** How to drive past an emergency: with more power, or slower and safe. Or the side of the road for a restart: the shorter one, or the one with a better run. */
+export type Plan = 'push' | 'careful' | 'inside' | 'outside'
 /** Tires, fog lights on top of the tires you have, a repaired car, or a plan. Every race has its own choices. */
 export type Choice = tires.Tire | 'lights' | 'repair' | Plan
-export const CHOICES: readonly Choice[] = ['dry', 'snow', 'wet', 'lights', 'push', 'careful', 'repair']
-const PLAN_POWER: Record<Plan, number> = { push: 1.6, careful: 0.6 }
+export const CHOICES: readonly Choice[] = ['dry', 'snow', 'wet', 'lights', 'push', 'careful', 'inside', 'outside', 'repair']
+const PLAN_POWER: Record<Plan, number> = { push: 1.6, careful: 0.6, inside: 1, outside: 1.15 }
+const isPlan = (choice: Choice): choice is Plan => choice in PLAN_POWER
 
 export const CHOOSE_SECONDS = 6, CHANGE_SECONDS = 1.6
 /** In a real pit lane the car stands still for this long. */
@@ -29,7 +30,7 @@ export const service = (stop: PitStop) => { stop.choosing = 0; stop.next = 'serv
 export function choose(stop: PitStop, now: { tire: tires.Tire, fogLights: boolean, damage: number }, next: Choice) {
   if (stop.choosing <= 0) return
   stop.choosing = 0
-  if (next === 'push' || next === 'careful') { stop.plan = next; return }
+  if (isPlan(next)) { stop.plan = next; return }
   if (next === now.tire || (next === 'lights' && now.fogLights) || (next === 'repair' && now.damage === 0)) return       // Keeping what you have costs nothing
   stop.next = next
   stop.changing = stop.lane ? STAND_SECONDS : CHANGE_SECONDS

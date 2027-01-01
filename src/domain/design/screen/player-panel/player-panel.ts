@@ -18,10 +18,10 @@ const ICONS: Record<items.Item, string> = {
 const ITEM_KEYS = ['Space', 'Enter']
 
 export const PLAYER_COLORS = [style.COLORS.red, style.COLORS.blue]
-const TITLES: Record<pitStop.Choice, string> = { dry: 'Dry', snow: 'Snow', wet: 'Wet', lights: 'Lights', repair: 'Repair', push: 'Full speed', careful: 'Careful' }
-const GOOD_FOR: Record<pitStop.Choice, string> = { dry: 'Dry road', snow: 'Spikes', wet: 'Wet road', lights: 'See further', repair: 'Like new', push: 'More power', careful: 'Cannot spin' }
+const TITLES: Record<pitStop.Choice, string> = { dry: 'Dry', snow: 'Snow', wet: 'Wet', lights: 'Lights', repair: 'Repair', push: 'Full speed', careful: 'Careful', inside: 'Inside', outside: 'Outside' }
+const GOOD_FOR: Record<pitStop.Choice, string> = { dry: 'Dry road', snow: 'Spikes', wet: 'Wet road', lights: 'See further', repair: 'Like new', push: 'More power', careful: 'Cannot spin', inside: 'Shorter way', outside: 'More power' }
 const NAMES: Record<tires.Tire, string> = { dry: 'Dry tires', wet: 'Wet tires', snow: 'Snow tires' }
-const COLORS: Record<pitStop.Choice, string> = { ...tires.TIRE_COLORS, lights: '#ffd21f', repair: '#2fae5b', push: '#e02a1c', careful: '#3b94f0' }
+const COLORS: Record<pitStop.Choice, string> = { ...tires.TIRE_COLORS, lights: '#ffd21f', repair: '#2fae5b', push: '#e02a1c', careful: '#3b94f0', inside: '#ffb400', outside: '#8a5cf0' }
 const KEY_NAMES = [['1', '2', '3', '4'], ['7', '8', '9', '0']], BUTTON_NAMES = ['X', 'Y', 'B', 'A'], SLIDER_KEYS = [['Q', 'E'], [',', '.']]
 
 const STAGE_SECONDS = 4
@@ -47,16 +47,16 @@ export function createPlayerPanel(player: number) {
     const { holding, rocket, shield } = state.players[player].pocket, working = rocket > 0 ? 'rocket' : shield > 0 ? 'shield' : null, shownItem = holding ?? working
     if (item.dataset.item !== (shownItem ?? '')) { item.dataset.item = shownItem ?? ''; icon.innerHTML = shownItem ? ICONS[shownItem] : '' }
     item.dataset.ready = String(!!holding); text(itemKey, holding && !state.computers[player] ? state.controls.seats[player] === null ? ITEM_KEYS[player] : 'RB' : '')
-    const laps = games.laps(state.series, state.totalLaps), { choices } = games.SERIES[state.series], emergencies = games.EMERGENCIES[state.series]
+    const planned = games.laps(state.series, state.totalLaps), laps = games.raceLaps(state), { overtime } = state.emergencies, emergencies = games.EMERGENCIES[state.series], usual = games.SERIES[state.series].choices, choices = emergencies?.choices(state.emergencies, usual) ?? usual
     text(place, position + '.')
     text(lap, games.lapWord(state.series) + ' ' + race.lap(racer, laps) + '/' + laps)
     text(time, race.showTime(racer.finished !== null ? racer.finished : state.phase === 'race' ? state.seconds - racer.lapStart : 0))
     const previous = racer.laps.at(-1)
     text(last, previous === undefined ? '' : 'Last ' + race.showTime(previous) + (racer.laps.length > 1 ? '  Best ' + race.showTime(race.bestLap(racer)) : ''))
-    const stages = games.STAGES[state.series], racers = state.players.map(p => p.racer), part = stages?.now(Math.max(...racers.map(({ laps }) => laps.length)), laps)
-    text(stage, !part || !part.left ? '' : 'Stage ' + part.stage + ' of ' + stages!.COUNT + ': ' + (part.left === 1 ? 'last lap' : part.left + ' laps left'))
+    const stages = games.STAGES[state.series], racers = state.players.map(p => p.racer), part = stages?.now(Math.max(...racers.map(({ laps }) => laps.length)), planned, overtime)
+    text(stage, !part || !part.left ? '' : (overtime ? 'Overtime: ' : 'Stage ' + part.stage + ' of ' + stages!.COUNT + ': ') + (part.left === 1 ? 'last lap' : part.left + ' laps left'))
     // The points are on the screen for a moment after a stage
-    const over = stages?.over(racers, laps) ?? [], ended = over.at(-1), won = ended?.winner === player
+    const over = stages?.over(racers, planned) ?? [], ended = over.at(-1), won = ended?.winner === player
     const stageOver = ended && state.seconds - ended.seconds < STAGE_SECONDS ? (won ? 'You win stage ' : 'Second in stage ') + over.length + '! +' + stages!.POINTS[won ? 0 : 1] + ' points' : ''
     text(speed, String(Math.round(Math.abs(car.speed) * 3.6)))
     text(tireName, (car.kind === 'truck' ? 'Sand tires' : NAMES[car.tire]) + (car.fogLights ? ' + lights' : '')); tire.style.setProperty('--tire', tires.TIRE_COLORS[car.tire])
@@ -82,7 +82,7 @@ export function createPlayerPanel(player: number) {
     choice.dataset.open = String(pit.choosing > 0)
     if (pit.choosing > 0) {
       const keys = state.controls.seats[player] === null ? KEY_NAMES[player] : BUTTON_NAMES
-      text(cost, emergencies ? state.emergencies.paceCar ? 'What helps you at the restart?' : 'How do you get past it?' : pit.lane ? 'The crew needs ' + pitStop.STAND_SECONDS + ' seconds' : 'Changing costs a little speed')
+      text(cost, emergencies ? state.emergencies.paceCar ? 'Your side for the restart' : 'How do you get past it?' : pit.lane ? 'The crew needs ' + pitStop.STAND_SECONDS + ' seconds' : 'Changing costs a little speed')
       text(left, String(Math.ceil(pit.choosing)))
       options.forEach(option => { const i = choices.indexOf(option.dataset.tire as pitStop.Choice); option.hidden = i < 0; if (i < 0) return; text(option.querySelector('kbd')!, keys[i]); option.dataset.now = String(option.dataset.tire === 'repair' ? false : option.dataset.tire === 'lights' ? car.fogLights : option.dataset.tire === car.tire) })
     }

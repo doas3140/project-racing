@@ -6,16 +6,22 @@ import * as math from '../../math/api.ts'
 import type { Racer } from '../../race/api.ts'
 import * as pitStop from '../../race/pit-stop/api.ts'
 import * as pace from './pace-car/api.ts'
+import * as pileUps from './pile-up/api.ts'
 
 /** Something that suddenly happens on the track. fuel: you spin out on it. water: a whole corner is slippery. accident: two broken cars stand in the way. */
 export type Kind = 'fuel' | 'water' | 'accident'
 /** along: where it starts, in meters after the start line. left, right: which part of the road it covers, in meters to the right of the middle. */
 export type Emergency = { kind: Kind, along: number, length: number, left: number, right: number }
-/** wait: seconds until the next one. seconds: how old this one is. stages: how far each player is with it. paceCar: leads everybody after an accident. */
-export type Emergencies = { wait: number, seconds: number, now: Emergency | null, stages: ('far' | 'warned' | 'passed')[], paceCar: pace.PaceCar | null }
+/** wait: seconds until the next one. seconds: how old this one is. stages: how far each player is with it. paceCar: leads everybody after an accident.
+ * pileUp: a crash of a whole pack. overtime: how many laps the race is longer, because the pace car came so late. */
+export type Emergencies = { wait: number, seconds: number, now: Emergency | null, stages: ('far' | 'warned' | 'passed')[], paceCar: pace.PaceCar | null, pileUp: pileUps.PileUp, overtime: number }
 
-/** So close to the finish, the pace car stays away. */
-const PACE_CAR_METERS = 1300
+/** So close to the finish, in meters, the pace car stays away. */
+const TOO_LATE = 150
+/** A race never ends behind the pace car. After the green flag there are always this many whole laps. */
+const LAPS_AFTER_GREEN = 2
+/** An accident in the last laps means overtime, so there are only few of them. */
+const LAST_LAPS = 3.7, LATE_ACCIDENTS = 0.2
 const FIRST_SECONDS = 9, PAUSE = [6, 12] as const, LONGEST = 75
 /** A new one is at least this many meters in front of every player, so nobody drives into it without a warning. */
 const FAR = 350, BEHIND = 90, WARN = 290
@@ -23,13 +29,13 @@ const FAR = 350, BEHIND = 90, WARN = 290
 const SLOW = 15
 /** How wet the road is under a burst pipe, also for somebody who is careful. */
 const WET = 75, WET_CAREFUL = 20
-/** How much of their speed the packs keep while the pace car leads. */
-const BEHIND_PACE_CAR = 0.68
+/** The packs close up behind the pace car too, so they drive at their usual speed until they are there. */
+const BEHIND_PACE_CAR = 1.1
 /** Slower than this, in meters per second, a car has a problem, and everybody may drive around it. */
 const CRAWLS = 8
 const CORNER = 0.004, CARS_AWAY = 45, SEES = 180, ROOM = 2.6
 
-export const create = (): Emergencies => ({ wait: FIRST_SECONDS, seconds: 0, now: null, stages: ['far', 'far'], paceCar: null })
+export const create = (): Emergencies => ({ wait: FIRST_SECONDS, seconds: 0, now: null, stages: ['far', 'far'], paceCar: null, pileUp: pileUps.create(), overtime: 0 })
 
 /** Meters until it starts. Negative on it, and shortly behind it. */
 export function ahead({ along, length }: Emergency, from: number, track: map.Track) {
@@ -39,11 +45,14 @@ export function ahead({ along, length }: Emergency, from: number, track: map.Tra
 const isOn = (emergency: Emergency, along: number, track: map.Track) => { const meters = ahead(emergency, along, track); return meters < 0 && meters > -emergency.length }
 
 /** What a player should know right now, for the screen. Or null when there is nothing. left, right: the part of the road that is not free. */
-export function sign({ now, stages, paceCar }: Emergencies, player: number, along: number, track: map.Track) {
+export function sign({ now, stages, paceCar, pileUp, overtime }: Emergencies, player: number, along: number, track: map.Track) {
   if (paceCar) return paceCar.green !== null
-    ? { kind: 'green', title: 'Green flag!', advice: 'Go, go, go!', meters: null, left: 0, right: 0 }
+    ? { kind: 'green', title: 'Green flag!', advice: overtime ? 'Overtime! ' + LAPS_AFTER_GREEN + ' laps to go' : 'Go, go, go!', meters: null, left: 0, right: 0 }
     : { kind: 'pace', title: 'Pace car', advice: 'Slow down, no passing', meters: paceCar.along - along, left: 0, right: 0 }
-  if (!now || stages[player] !== 'warned') return null
+  const crash = pileUps.metersTo(pileUp, along, track)
+  if (crash !== null) return { kind: 'pile-up', title: 'Big pile-up!', advice: 'Find a way through', meters: crash, left: 0, right: 0 }
+  if (!now || stages[player] !== 'warned') return pileUp.nerves[player] < pileUps.NERVOUS ? null
+    : { kind: 'nervous', title: 'The pack gets nervous', advice: 'Get out of the middle!', meters: null, left: 0, right: 0 }
   return { kind: now.kind, ...describe(now), meters: ahead(now, along, track), left: now.left, right: now.right }
 }
 function describe({ kind, left, right }: Emergency) {
@@ -97,21 +106,30 @@ export const roadAhead = (emergency: Emergency, along: number, careful: boolean,
 type Entry = { car: Car, racer: Racer, pit?: pitStop.PitStop }
 
 /** Behind the pace car, nobody may drive as fast as they want, or pass another car. others: everybody this car must stay behind. */
-export function obey({ paceCar }: Emergencies, pedals: Pedals, { car, racer }: Entry, others: Entry[], track: map.Track): Pedals {
+export function obey({ paceCar }: Emergencies, pedals: Pedals, { car, racer, pit }: Entry, others: Entry[], track: map.Track): Pedals {
   if (!paceCar || paceCar.green !== null || racer.finished !== null) return pedals
   // Who is in front on the road counts, also when that car is a lap behind
   const meters = (along: number) => (((along - racer.along) % track.length) + track.length) % track.length
+  const offset = (entry: Entry) => map.locate(track, entry.car.x, entry.car.z, entry.racer.index).offset
   const driving = others.filter(other => other.car !== car && other.car.wrecked === 0 && other.car.spinning === 0 && other.car.speed > CRAWLS && !other.pit?.lane && other.racer.finished === null)
-  return pace.obey(pedals, car.speed, [{ meters: meters(paceCar.along), speed: paceCar.speed, paceCar: true }, ...driving.map(other => ({ meters: meters(other.racer.along), speed: other.car.speed }))])
+  return pace.obey(pedals, car.speed, offset({ car, racer }), !!pit && others.every(other => !other.pit || other.racer.along <= racer.along), [{ meters: meters(paceCar.along), speed: paceCar.speed, offset: 0, kind: 'pace' },
+    ...driving.map(other => ({ meters: meters(other.racer.along), speed: other.car.speed, offset: offset(other), kind: pit && other.pit ? 'player' as const : 'pack' as const }))])
 }
+
+/** What the players can choose right now. Behind the pace car, it is the side for the restart. */
+export const choices = ({ paceCar }: Emergencies, usual: readonly pitStop.Choice[]): readonly pitStop.Choice[] => paceCar ? ['inside', 'outside'] : usual
+/** The side that a player chose for the restart, in meters to the right of the middle. Null when everybody drives where they want. */
+export const side = ({ paceCar }: Emergencies, { plan }: pitStop.PitStop) => paceCar?.green === null && (plan === 'inside' || plan === 'outside') ? pace.SIDES[plan] : null
 
 // Next to the pits, a player who wants to go in or out has enough to do.
 const atPits = ({ along, length }: Emergency, track: map.Track) => { const { pitLane } = track, meters = map.fromLine(track, along); return !!pitLane && meters + length > pitLane.entry[0] - 60 && meters < pitLane.to + 20 }
 
 // Somewhere far in front of all players. Nobody may drive there right now.
-function find(players: Entry[], rivals: Entry[], track: map.Track, random: () => number): Emergency | null {
+function find(players: Entry[], rivals: Entry[], track: map.Track, metersLeft: number, random: () => number): Emergency | null {
+  const accidents = metersLeft > LAST_LAPS * track.lap || random() < LATE_ACCIDENTS
   for (let tries = 0; tries < 40; tries++) {
     const kind = (['fuel', 'water', 'accident'] as const)[Math.floor(random() * 3)], found = make(kind, random() * track.length, Math.floor(random() * 3) - 1, track)
+    if (kind === 'accident' && !accidents) continue
     if (kind === 'water' && Math.abs(track.bend[Math.floor((found.along + 60) / track.step) % track.count]) < CORNER) continue
     if (players.some(({ racer }) => ahead(found, racer.along, track) < FAR) || atPits(found, track)) continue
     if (rivals.every(({ racer }) => { const meters = ahead(found, racer.along, track); return meters > CARS_AWAY || meters < -found.length - 10 })) return found
@@ -119,20 +137,32 @@ function find(players: Entry[], rivals: Entry[], track: map.Track, random: () =>
   return null
 }
 
-/** One step: new emergencies come, players get a warning and can decide, and cars slip or crash. metersLeft: until the first player finishes. */
-export function update(state: Emergencies, players: (Entry & { pit: pitStop.PitStop })[], rivals: Entry[], track: map.Track, metersLeft: number, dt: number, random = Math.random) {
+// The pace car comes, and everybody has time to choose a side for the restart. Only once so late that the race gets longer.
+function bringPaceCar(state: Emergencies, players: (Entry & { pit: pitStop.PitStop })[], metersLeft: number) {
+  if (metersLeft < TOO_LATE || state.overtime || players.some(({ racer }) => racer.finished !== null)) return
+  state.now = null
+  state.paceCar = pace.create(Math.max(...players.map(({ racer }) => racer.along)))
+  for (const { pit } of players) { pitStop.forget(pit); if (!pit.lane) pitStop.open(pit) }
+}
+
+/** One step: new emergencies come, players get a warning and can decide, and cars slip or crash. metersLeft: until the first player finishes. laps: of the race without overtime. */
+export function update(state: Emergencies, players: (Entry & { pit: pitStop.PitStop })[], rivals: Entry[], track: map.Track, metersLeft: number, laps: number, dt: number, random = Math.random) {
   if (state.paceCar) {
     const racing = players.filter(({ racer }) => racer.finished === null)
-    for (const { car, pit } of racing) if (pit.plan === 'careful') car.safe = Math.max(car.safe, 0.1)
-    if (racing.length === players.length && !pace.update(state.paceCar, racing.map(({ racer }) => racer.along), dt)) return
+    if (state.paceCar.green === null) state.overtime = Math.max(state.overtime, Math.max(...players.map(({ racer }) => racer.laps.length)) + 1 + LAPS_AFTER_GREEN - laps)
+    if (racing.length === players.length && !pace.update(state.paceCar, racing.map(({ car, racer, pit }) => ({ along: racer.along, offset: map.locate(track, car.x, car.z, racer.index).offset, choosing: pit.choosing > 0 })), dt)) return
     for (const { pit } of players) pitStop.forget(pit)
     state.paceCar = null
     return
   }
   if (!state.now) {
+    // One thing at a time: no pile-up while there is another emergency
+    const big = pileUps.update(state.pileUp, players.map(player => player.racer.finished === null && !player.pit.lane && player.car.wrecked === 0 ? player : null), rivals, track, dt, random)
+    if (big) bringPaceCar(state, players, metersLeft)
+    if (state.paceCar || state.pileUp.seconds !== null) return
     state.wait -= dt
     if (state.wait > 0) return
-    state.now = metersLeft > FAR + 200 ? find(players, rivals, track, random) : null
+    state.now = metersLeft > FAR + 200 ? find(players, rivals, track, metersLeft, random) : null
     state.seconds = 0; state.stages = players.map(() => 'far')
     if (!state.now) state.wait = 1
     return
@@ -156,12 +186,8 @@ export function update(state: Emergencies, players: (Entry & { pit: pitStop.PitS
   }
   if (state.seconds < LONGEST && players.some(({ racer }, i) => racer.finished === null && state.stages[i] !== 'passed')) return
   for (const { pit } of players) pitStop.forget(pit)
-  // After an accident the pace car comes, and everybody has time to decide again
-  if (now.kind === 'accident' && metersLeft > PACE_CAR_METERS) {
-    state.paceCar = pace.create(Math.max(...players.map(({ racer }) => racer.along)))
-    for (const { pit } of players) if (!pit.lane) pitStop.open(pit)
-  }
   state.now = null
+  if (now.kind === 'accident') bringPaceCar(state, players, metersLeft)
   state.wait = math.between(PAUSE[0], PAUSE[1], random)
 }
 

@@ -31,6 +31,7 @@ export const EMERGENCIES: Partial<Record<SeriesName, typeof nascar.emergencies>>
 export const TIRE_WEAR: Partial<Record<SeriesName, typeof nascar.tireWear>> = { nascar: nascar.tireWear }
 /** Games where a race has parts that give points too. */
 export const STAGES: Partial<Record<SeriesName, typeof nascar.stages>> = { nascar: nascar.stages }
+export const createEmergencies = (): Emergencies => nascar.emergencies.create()
 export type Steering = nascar.laneSteering.Steering
 export const createSteering = (): Steering => nascar.laneSteering.create()
 /** Games where the stick chooses a side of the road, and the car steers itself. */
@@ -38,6 +39,8 @@ export const LANE_STEERING: Partial<Record<SeriesName, typeof nascar.laneSteerin
 
 /** How many laps or parts a race has. chosen: the laps from the menu. */
 export const laps = (name: SeriesName, chosen: number) => SERIES[name].parts ?? chosen * (SERIES[name].lapsTimes ?? 1)
+/** How many laps the running race has, with overtime. */
+export const raceLaps = (state: { series: SeriesName, totalLaps: number, emergencies: Emergencies }) => laps(state.series, state.totalLaps) + state.emergencies.overtime
 /** What one of them is called. */
 export const lapWord = (name: SeriesName) => SERIES[name].parts ? 'Part' : 'Lap'
 
