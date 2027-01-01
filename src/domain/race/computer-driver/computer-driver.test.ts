@@ -8,7 +8,7 @@ for (const name of games.NAMES) test('the computer finishes the race for both pl
   for (const luck of [[0.2, 0.8], [0.9, 0.35], [0.5, 0.1]]) {
     const state = game.create(track, name)
     game.press(state, track, 'watch')
-    state.watch!.forEach((driver, i) => { driver.luck = luck[i] })
+    state.computers.forEach((driver, i) => { driver!.luck = luck[i] })
     let hits = 0, before = [0, 0], booms = 0
     for (let i = 0; i < 120 * 900 && state.phase !== 'results'; i++) {
       const wrecked = state.players.map(({ car }) => car.wrecked > 0)

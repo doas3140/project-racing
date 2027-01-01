@@ -1,19 +1,22 @@
 import type { Player } from '../game/api.ts'
-import { hiss, ramp } from './audio.ts'
+import { hiss, ramp, volume } from './audio.ts'
 import { explosion, tone } from './effects.ts'
 import { engine } from './engine.ts'
 
 export function playerSounds(context: AudioContext, output: AudioNode, noise: AudioBuffer, fire: AudioBuffer, side: number) {
-  const pan = context.createStereoPanner()
+  const pan = context.createStereoPanner(), loud = volume(context, output)
   pan.pan.value = side * 0.32
-  pan.connect(output)
+  pan.connect(loud)
   const drive = engine(context, pan, side * 6)
   const tires = hiss(context, pan, noise, 900, 12)
   const grass = hiss(context, pan, noise, 320)
   const flames = hiss(context, pan, fire, 1650)
-  let bump = 0, holding = false, rocket = 0, shield = 0, wrecked = false, finished = false
+  let bump = 0, holding: Player['pocket']['holding'] = null, parachute = 0, rocket = 0, shield = 0, wrecked = false, finished = false
 
-  return ({ car, racer, pocket }: Player, time: number, continuous: boolean) => {
+  // alone: one person plays, so the computer's car is silent and the other one comes from the middle.
+  return ({ car, racer, pocket }: Player, time: number, continuous: boolean, alone: boolean) => {
+    ramp(loud.gain, alone && side > 0 ? 0 : 1, time)
+    ramp(pan.pan, alone ? 0 : side * 0.32, time)
     drive(car, time)
     const rolling = car.wrecked || car.air > 0.12 ? 0 : Math.min(1, Math.abs(car.speed) / 16)
     ramp(tires.frequency, 780 + 550 * car.slide, time)
@@ -27,6 +30,8 @@ export function playerSounds(context: AudioContext, output: AudioNode, noise: Au
       if (!wrecked && car.wrecked > 0) explosion(context, pan, noise, time)
       if (!holding && pocket.holding) [780, 980, 1240].forEach((hz, i) => tone(context, pan, time + i * 0.07, hz, 0.12, 0.13))
       if (pocket.rocket > rocket) tone(context, pan, time, 190, 1.5, 0.26, 900)
+      if (holding === 'repair' && !pocket.holding) [320, 320, 480].forEach((hz, i) => tone(context, pan, time + i * 0.11, hz, 0.09, 0.22))
+      if (pocket.parachute > parachute) tone(context, pan, time, 900, 0.7, 0.2, 180)
       if (pocket.shield > shield) tone(context, pan, time, 420, 0.5, 0.18, 1100)
       if (!finished && racer.finished !== null) {
         tone(context, pan, time, 660, 0.32, 0.16)
@@ -34,7 +39,7 @@ export function playerSounds(context: AudioContext, output: AudioNode, noise: Au
       }
     }
     bump = car.bump
-    holding = !!pocket.holding; rocket = pocket.rocket; shield = pocket.shield
+    holding = pocket.holding; parachute = pocket.parachute; rocket = pocket.rocket; shield = pocket.shield
     wrecked = car.wrecked > 0
     finished = racer.finished !== null
   }

@@ -69,6 +69,8 @@ export function createScreen(track: Track, name: games.SeriesName, press: (butto
   })
   const chase = [0, 1].map(() => cameras.createChaseCamera(VIEW, track.ground)), front = new THREE.PerspectiveCamera(42, 1, 0.1, 2400), focus = new THREE.Vector3(), size = new THREE.Vector2()
 
+  chase.forEach(({ camera }, i) => itemModels.seeOtherParachute(camera, i))
+
   // The whole page goes full screen, so it stays that way when new code replaces the game.
   const fullScreen = pause.root.querySelector<HTMLElement>('[data-press=fullScreen]')!
   const nameFullScreen = () => { fullScreen.textContent = document.fullscreenElement ? 'Leave full screen' : 'Full screen' }
@@ -156,10 +158,14 @@ export function createScreen(track: Track, name: games.SeriesName, press: (butto
       return view(front, 0, 1, { x: 0, z: 0 })
     }
     bar.update(conditions)
-    chase.forEach(({ camera, follow }, i) => {
+    // Alone, you get the whole screen
+    const views = state.controls.alone && !state.watch ? 1 : 2
+    split.hidden = views === 1
+    panels.forEach(({ root }, i) => { root.hidden = i >= views; root.dataset.whole = String(views === 1) })
+    chase.slice(0, views).forEach(({ camera, follow }, i) => {
       follow(shown[i], seconds, state.paused ? 0 : dt)
       focus.set(shown[i].x + Math.sin(shown[i].heading) * 24, shown[i].y, shown[i].z + Math.cos(shown[i].heading) * 24)
-      view(camera, i / 2, 0.5, { x: shown[i].vx, z: shown[i].vz }, shown[i].fogLights)
+      view(camera, i / views, 1 / views, { x: shown[i].vx, z: shown[i].vz }, shown[i].fogLights)
       panels[i].update(state)
       maps[i].update(state)
     })

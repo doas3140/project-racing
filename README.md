@@ -1,11 +1,11 @@
 # Project Racing
 
-Three racing games in one, for two players on the same screen: a penguin and a polar bear.
+Three racing games in one, for one or two players on the same screen: a penguin and a polar bear. Alone, you race against the computer.
 
 | Game | What it is about |
 | --- | --- |
 | **Formula** | Precision and strategy: tires and a real pit lane |
-| **NASCAR** | The pack and contact: computer cars, slipstream and pile-ups on an oval |
+| **NASCAR** | The pack and contact: computer cars, slipstream, pile-ups and boxes with parachutes on an oval |
 | **Dakar** | Survival: trucks, sand hills, rocks and sandstorms from A to B |
 
 ## Start

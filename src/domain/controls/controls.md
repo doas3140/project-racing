@@ -8,5 +8,6 @@ Turns keys and controllers into gas, brake, steering and choices. The rest of th
 
 - Connect a controller: press any button on it. The first one is player 1, the second one player 2
 - Keyboard: always works too, also with a controller connected
+- One player: both halves of the keyboard work, and so does every controller. You drive with the one you pressed last
 - Turn controllers off: one button in the menu
 - Controller lost: the player sees a message and can go on with the keyboard

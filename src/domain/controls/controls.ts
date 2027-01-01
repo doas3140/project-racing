@@ -5,10 +5,14 @@ import * as keyboard from './keyboard/api.ts'
 /**
  * held: keys that are down. taps: buttons that were just pressed, until someone uses them.
  * seats: the controller number of each player, or null. The keyboard always works too.
+ * alone: one person plays, and has the whole keyboard and every controller.
  */
-export type Controls = { held: keyboard.Held, taps: string[], controllersOn: boolean, seats: (number | null)[], down: Record<number, number[]>, lost: number | null }
+export type Controls = { held: keyboard.Held, taps: string[], controllersOn: boolean, alone: boolean, seats: (number | null)[], down: Record<number, number[]>, lost: number | null }
 
-export const create = (): Controls => ({ held: {}, taps: [], controllersOn: true, seats: [null, null], down: {}, lost: null })
+/** Whose keys a player uses. */
+const hands = (controls: Controls, player: number) => controls.alone && player === 0 ? [0, 1] : [player]
+
+export const create = (): Controls => ({ held: {}, taps: [], controllersOn: true, alone: false, seats: [null, null], down: {}, lost: null })
 
 /** Starts listening to the keyboard. Returns a function that stops it. */
 export function listen(controls: Controls) {
@@ -17,7 +21,7 @@ export function listen(controls: Controls) {
     if (event.code.startsWith('Arrow') || event.code === 'Space') event.preventDefault()               // The page must not scroll
     if (!event.repeat) controls.taps.push(event.code)
     controls.held[event.code] = true
-    if (controls.lost === keyboard.owner(event.code)) controls.lost = null     // This player went on with the keyboard
+    if (controls.lost !== null && hands(controls, controls.lost).includes(keyboard.owner(event.code))) controls.lost = null     // This player went on with the keyboard
   }
   const release = (event: KeyboardEvent) => { controls.held[event.code] = false }
   const forget = () => { controls.held = {} }                                // Keys get stuck when the window loses focus
@@ -40,7 +44,7 @@ export function lookAtControllers(controls: Controls) {
     if (!fresh.length) continue
     const player = controls.seats.indexOf(pad.index)
     if (player >= 0) { for (const button of fresh) controls.taps.push('controller' + player + ':' + button); continue }
-    const free = controls.seats.indexOf(null)
+    const free = controls.alone ? 0 : controls.seats.indexOf(null)            // Alone, you drive with the one you pressed last
     if (free < 0 || fresh.every(button => button >= controller.STICK.left)) continue      // Only a real button takes a seat
     controls.seats[free] = pad.index
     if (controls.lost === free) controls.lost = null
@@ -48,6 +52,13 @@ export function lookAtControllers(controls: Controls) {
 }
 
 export const leaveSeat = (controls: Controls, player: number) => { controls.seats[player] = null }
+
+/** One person plays, or two. */
+export function setAlone(controls: Controls, alone: boolean) {
+  if (alone && !controls.alone) controls.seats = [controls.seats[0] ?? controls.seats[1], null]
+  controls.alone = alone
+  controls.lost = null
+}
 
 export function setControllers(controls: Controls, on: boolean) {
   controls.controllersOn = on
@@ -63,12 +74,13 @@ function controllerOf(controls: Controls, player: number) {
 /** Which way a player moves the autopilot slider, from -1 (less) to 1 (more). */
 export function slider(controls: Controls, player: number) {
   const pad = controllerOf(controls, player)
-  return keyboard.slider(controls.held, player) || (pad ? controller.slider(pad) : 0)
+  return hands(controls, player).map(hand => keyboard.slider(controls.held, hand)).find(Boolean) || (pad ? controller.slider(pad) : 0)
 }
 
 /** What a player does with the pedals and the steering wheel. */
 export function pedals(controls: Controls, player: number) {
-  const keys = keyboard.pedals(controls.held, player), pad = controllerOf(controls, player)
+  const all = hands(controls, player).map(hand => keyboard.pedals(controls.held, hand)), pad = controllerOf(controls, player)
+  const keys = { gas: Math.max(...all.map(({ gas }) => gas)), brake: Math.max(...all.map(({ brake }) => brake)), steer: all.find(({ steer }) => steer)?.steer ?? 0 }
   if (!pad) return keys
   const other = controller.pedals(pad)
   return { gas: Math.max(keys.gas, other.gas), brake: Math.max(keys.brake, other.brake), steer: keys.steer || other.steer }
@@ -90,13 +102,13 @@ export function tapped(controls: Controls, name: string) {
 
 /** Which of the four choices a player pressed, or null. */
 export function choice(controls: Controls, player: number) {
-  for (let i = 0; i < controller.CHOICES.length; i++) if (tapped(controls, keyboard.KEYS[player].choices[i]) || tapped(controls, 'controller' + player + ':' + controller.CHOICES[i])) return i
+  for (let i = 0; i < controller.CHOICES.length; i++) if (hands(controls, player).some(hand => tapped(controls, keyboard.KEYS[hand].choices[i])) || tapped(controls, 'controller' + player + ':' + controller.CHOICES[i])) return i
   return null
 }
 
 /** Did a player just press the button to use an item? */
 export const itemTapped = (controls: Controls, player: number) =>
-  [keyboard.KEYS[player].item, 'controller' + player + ':' + controller.BUTTON.rb, 'controller' + player + ':' + controller.BUTTON.lb].filter(name => tapped(controls, name)).length > 0
+  [...hands(controls, player).map(hand => keyboard.KEYS[hand].item), 'controller' + player + ':' + controller.BUTTON.rb, 'controller' + player + ':' + controller.BUTTON.lb].filter(name => tapped(controls, name)).length > 0
 
 // Any player can use the menus.
 const anyTapped = (controls: Controls, ...buttons: number[]) => controls.seats.some((_, player) => buttons.some(button => tapped(controls, 'controller' + player + ':' + button)))

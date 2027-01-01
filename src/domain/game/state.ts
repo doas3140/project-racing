@@ -8,7 +8,7 @@ import * as items from '../race/items/api.ts'
 import * as pitStop from '../race/pit-stop/api.ts'
 import * as race from '../race/api.ts'
 import type { Championship } from '../race/championship/api.ts'
-import type { ComputerDriver } from '../race/computer-driver/api.ts'
+import * as computerDriver from '../race/computer-driver/api.ts'
 import * as games from '../games/api.ts'
 import * as traffic from '../race/traffic/api.ts'
 import type { Button } from './buttons.ts'
@@ -29,7 +29,8 @@ export type State = {
   countdown: number          // seconds until the start
   seconds: number            // since the start
   leftover: number           // time that did not fill a whole step yet
-  watch: ComputerDriver[] | null   // the computer drives for both players, and everybody watches
+  watch: boolean             // the computer drives for both players, and everybody watches
+  computers: (computerDriver.ComputerDriver | null)[]   // who the computer drives for. Empty seats are for people
   championship: Championship | null   // all races one after another, for points
   items: items.OnRoad        // boxes that are gone, and oil
   traffic: traffic.Rival[]   // cars that the computer drives
@@ -44,7 +45,7 @@ export function createPlayer(track: Track, number: number, driver: Driver, name:
 export const createTraffic = (track: Track, name: games.SeriesName) => games.SERIES[name].traffic ? traffic.create(track, games.SERIES[name].car) : []
 
 export const create = (track: Track, name: games.SeriesName = 'formula'): State => ({
-  phase: 'menu', paused: false, totalLaps: 5, series: name, selected: 'play', brightness: 0.75, wantsFullScreen: false, countdown: 0, seconds: 0, leftover: 0, watch: null, championship: null,
+  phase: 'menu', paused: false, totalLaps: 5, series: name, selected: 'play', brightness: 0.75, wantsFullScreen: false, countdown: 0, seconds: 0, leftover: 0, watch: false, computers: [null, null], championship: null,
   items: items.create(), traffic: createTraffic(track, name),
   players: [createPlayer(track, 0, 'penguin', name), createPlayer(track, 1, 'polar-bear', name)],
   conditions: conditions.create(games.SERIES[name].climate), controls: controls.create(),
@@ -65,6 +66,8 @@ export function repair(state: State) {
   const before = state as State & { map?: string }                            // Once the player chose a map, and now a race
   if (before.map === 'map-2') state.series = 'nascar'
   delete before.map
+  state.watch = !!state.watch                                                 // Once this was the list of computer drivers
+  if (state.watch) state.computers = state.computers.map(driver => driver ?? computerDriver.create())
   if (!games.SERIES[state.series]) state.series = 'formula'
   state.conditions.weather.climate = games.SERIES[state.series].climate
   for (const player of state.players) {

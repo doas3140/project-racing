@@ -70,7 +70,7 @@ function listen(context: AudioContext) {
 
     const cue = countdownCue(previous, count)
     if (cue && (audible || count > 0)) tone(context, master, time, cue, count ? 0.32 : 0.65, 0.18)
-    players.forEach((play, i) => play(state.players[i], time, audible))
+    players.forEach((play, i) => play(state.players[i], time, audible, state.controls.alone && !state.watch))
     audible = true
     previous = count
   }

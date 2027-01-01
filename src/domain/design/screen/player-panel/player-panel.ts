@@ -11,6 +11,8 @@ import * as games from '../../../games/api.ts'
 const ICONS: Record<items.Item, string> = {
   oil: '<path d="M32 8C32 8 14 29 14 41a18 18 0 0 0 36 0C50 29 32 8 32 8Z" fill="#23202d"/><path d="M23 41a9 9 0 0 0 8 9" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>',
   shield: '<path d="M32 7 53 14V31C53 45 43 54 32 58 21 54 11 45 11 31V14Z" fill="#2f9df4" stroke="#1f2740" stroke-width="4"/><path d="M32 14V51C24 47 18 41 18 31V19Z" fill="#a9dcff"/>',
+  repair: '<path d="M44 8a14 14 0 0 0-15 19L9 47a6 6 0 0 0 8 8l20-20A14 14 0 0 0 56 20l-8 8-8-4-4-8Z" fill="#2fae5b" stroke="#1f2740" stroke-width="4" stroke-linejoin="round"/>',
+  parachute: '<path d="M8 30 30 56h4L56 30M24 30l7 26M40 30l-7 26" fill="none" stroke="#1f2740" stroke-width="3"/><path d="M6 31a26 26 0 0 1 52 0Z" fill="#e02a1c" stroke="#1f2740" stroke-width="4" stroke-linejoin="round"/><path d="M23 31c0-13 4-22 9-25 5 3 9 12 9 25Z" fill="#fff3d6"/>',
   rocket: '<path d="M25 44h14l-7 15Z" fill="#ff8a1c"/><path d="M19 32 9 48l12-3ZM45 32 55 48 43 45Z" fill="#1f2740"/><path d="M32 4C22 14 20 28 23 45H41C44 28 42 14 32 4Z" fill="#e02a1c" stroke="#1f2740" stroke-width="3"/><circle cx="32" cy="24" r="5.5" fill="#fff" stroke="#1f2740" stroke-width="3"/>',
 }
 const ITEM_KEYS = ['Space', 'Enter']
@@ -41,7 +43,7 @@ export function createPlayerPanel(player: number) {
     if (driver !== state.players[player].driver) { driver = state.players[player].driver; face.innerHTML = drivers.face(state.players[player].driver, PLAYER_COLORS[player]) }
     const { holding, rocket, shield } = state.players[player].pocket, working = rocket > 0 ? 'rocket' : shield > 0 ? 'shield' : null, shownItem = holding ?? working
     if (item.dataset.item !== (shownItem ?? '')) { item.dataset.item = shownItem ?? ''; icon.innerHTML = shownItem ? ICONS[shownItem] : '' }
-    item.dataset.ready = String(!!holding); text(itemKey, holding && !state.watch ? state.controls.seats[player] === null ? ITEM_KEYS[player] : 'RB' : '')
+    item.dataset.ready = String(!!holding); text(itemKey, holding && !state.computers[player] ? state.controls.seats[player] === null ? ITEM_KEYS[player] : 'RB' : '')
     const laps = games.laps(state.series, state.totalLaps), { choices } = games.SERIES[state.series]
     text(place, position + '.')
     text(lap, games.lapWord(state.series) + ' ' + race.lap(racer, laps) + '/' + laps)
@@ -51,7 +53,7 @@ export function createPlayerPanel(player: number) {
     text(speed, String(Math.round(Math.abs(car.speed) * 3.6)))
     text(tireName, (car.kind === 'truck' ? 'Sand tires' : NAMES[car.tire]) + (car.fogLights ? ' + lights' : '')); tire.style.setProperty('--tire', tires.TIRE_COLORS[car.tire])
     damage.hidden = car.damage === 0; damage.style.setProperty('--share', Math.round(car.damage * 100) + '%'); damage.dataset.bad = String(car.damage > 0.65)
-    autopilot.hidden = !!state.watch
+    autopilot.hidden = !!state.computers[player]
     const percent = Math.round(state.players[player].autopilot * 100), hands = state.controls.seats[player] === null ? SLIDER_KEYS[player] : ['R ◀', '▶ R']
     text(help, percent ? percent + '%' : 'off'); autopilot.style.setProperty('--share', percent + '%'); const { least, most } = games.autopilotLimits(state.series); autopilot.style.setProperty('--least', least * 100 + '%'); autopilot.style.setProperty('--most', most * 100 + '%'); helpKeys.forEach((key, i) => text(key, hands[i]))
     const since = state.seconds, go = state.phase === 'race' && since < 1.1
@@ -59,7 +61,7 @@ export function createPlayerPanel(player: number) {
     big.dataset.size = racer.finished !== null ? 'small' : ''
     if (state.phase === 'countdown') big.style.scale = String(1 + 0.35 * (state.countdown - Math.floor(state.countdown)))
     else big.style.scale = '1'
-    text(notice, state.controls.lost === player ? 'Controller lost. Use the keyboard, or press a button on it.' : car.wrecked > 0 ? 'Boom! Back in ' + Math.ceil(car.wrecked) : car.burning > 0 ? 'Your car is on fire!' : pit.changing > 0 ? (pit.next === 'lights' ? 'Adding lights…' : pit.next === 'repair' ? 'Repairing…' : 'Changing tires…') + (pit.lane ? ' ' + Math.ceil(pit.changing) : '') : pit.lane?.step === 'in' ? 'To the pit stop…' : car.spinning > 0 ? 'Crash!' : car.cheer > 0 ? 'Nice hit!' : racer.wrongWay > 1 ? 'Wrong way!' : pit.near ? 'Pit stop: keep right' : car.slipstream > 0.45 ? 'Slipstream!' : '')
+    text(notice, state.controls.lost === player ? 'Controller lost. Use the keyboard, or press a button on it.' : car.wrecked > 0 ? 'Boom! Back in ' + Math.ceil(car.wrecked) : car.burning > 0 ? 'Your car is on fire!' : pit.changing > 0 ? (pit.next === 'lights' ? 'Adding lights…' : pit.next === 'repair' ? 'Repairing…' : 'Changing tires…') + (pit.lane ? ' ' + Math.ceil(pit.changing) : '') : pit.lane?.step === 'in' ? 'To the pit stop…' : car.spinning > 0 ? 'Crash!' : state.players[player].pocket.parachute > 0 ? 'Parachute! It slows you down' : car.cheer > 0 ? 'Nice hit!' : racer.wrongWay > 1 ? 'Wrong way!' : pit.near ? 'Pit stop: keep right' : car.slipstream > 0.45 ? 'Slipstream!' : '')
     notice.dataset.small = String(notice.textContent === 'Slipstream!')
     choice.dataset.open = String(pit.choosing > 0)
     if (pit.choosing > 0) {

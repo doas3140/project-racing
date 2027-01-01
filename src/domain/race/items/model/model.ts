@@ -2,9 +2,11 @@ import * as THREE from 'three'
 import * as style from '../../../design/art-style/cartoon-kart/api.ts'
 import type { State } from '../../../game/state.ts'
 import type * as map from '../../../map/api.ts'
-import { OIL_SECONDS, spots } from '../items.ts'
+import { OIL_SECONDS, PARACHUTE_SECONDS, spots } from '../items.ts'
 
 const MOST_OILS = 24
+/** A parachute hangs right in front of the camera of the car that it holds back. So each one has its own layer, and only the camera of the other player sees it. */
+export const seeOtherParachute = (camera: THREE.Camera, player: number) => camera.layers.enable(2 - player)
 type Shown = { x: number, y: number, z: number, heading: number }
 
 function boxFace() {
@@ -19,7 +21,16 @@ function boxFace() {
   return texture
 }
 
-/** Surprise boxes, oil on the road, and what rockets and shields look like. */
+// Opens behind a car, in red and white stripes, with lines to the bumper.
+function parachute() {
+  const stripes = Array.from({ length: 12 }, (_, i) => new THREE.Mesh(new THREE.SphereGeometry(1.7, 5, 10, i * Math.PI / 6, Math.PI / 6, 0, Math.PI * 0.45).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: i % 2 ? '#fff3d6' : '#e02a1c', roughness: 0.7, side: THREE.DoubleSide })))
+  const canopy = style.group(...stripes), ends = Array.from({ length: 12 }, (_, i) => [Math.cos(i * Math.PI / 6) * 1.68, Math.sin(i * Math.PI / 6) * 1.68, -0.27])
+  canopy.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(ends.flatMap(([x, y, z]) => [new THREE.Vector3(x, y, z), new THREE.Vector3(0, -1, 4)])), new THREE.LineBasicMaterial({ color: '#1f2740' })))
+  canopy.position.set(0, 1.8, -6.4)
+  return style.group(canopy)
+}
+
+/** Surprise boxes, oil on the road, and what rockets, shields and parachutes look like. */
 export function createItems(track: map.Track) {
   const places = spots(track), face = boxFace()
   const boxes = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, 1.5, 1.5), new THREE.MeshStandardMaterial({ map: face, roughness: 0.4, emissive: '#ffffff', emissiveMap: face, emissiveIntensity: 0.25 }), places.length)
@@ -30,7 +41,8 @@ export function createItems(track: map.Track) {
     const flame = new THREE.Mesh(new THREE.ConeGeometry(wide, long, 14).rotateX(-Math.PI / 2).translate(x, 0.62, -2.35 - long / 2), new THREE.MeshBasicMaterial({ color, toneMapped: false, transparent: true, opacity: solid, depthWrite: false }))
     return flame
   }))))
-  const root = style.group(boxes, oils, ...bubbles, ...flames)
+  const parachutes = [0, 1].map(player => { const model = parachute(); model.traverse(part => part.layers.set(player + 1)); return model })
+  const root = style.group(boxes, oils, ...bubbles, ...flames, ...parachutes)
   const matrix = new THREE.Matrix4(), turn = new THREE.Quaternion(), way = new THREE.Euler(), at = new THREE.Vector3(), size = new THREE.Vector3()
   function update({ items, players }: State, shown: Shown[], seconds: number) {
     places.forEach(({ x, y, z }, i) => {
@@ -49,6 +61,9 @@ export function createItems(track: map.Track) {
       const ending = pocket.shield < 1.5 && Math.sin(seconds * 22) < 0
       bubbles[i].visible = pocket.shield > 0 && !ending && car.wrecked === 0
       bubbles[i].position.set(x, y + 0.9 * big, z); bubbles[i].scale.set(2.1 * big, 1.9 * big, 3.1 * big); bubbles[i].rotation.y = heading
+      const open = Math.min(1, (PARACHUTE_SECONDS - pocket.parachute) * 5, pocket.parachute * 5)
+      parachutes[i].visible = pocket.parachute > 0 && car.wrecked === 0
+      parachutes[i].position.set(x, y, z); parachutes[i].rotation.set(0, heading + Math.sin(seconds * 9) * 0.05, 0); parachutes[i].scale.setScalar(Math.max(0.05, open))
       flames[i].visible = pocket.rocket > 0 && car.wrecked === 0
       flames[i].position.set(x, y, z); flames[i].rotation.set(-car.pitch, heading, 0, 'YXZ'); flames[i].scale.set(big, big, big * (0.8 + 0.3 * Math.sin(seconds * 47)) )
     })

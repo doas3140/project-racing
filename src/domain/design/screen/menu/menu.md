@@ -7,6 +7,7 @@ The first thing you see. Everything needed to start a race is on one screen.
 ## How it works now
 
 - Play: starts the 5 second countdown
+- Players: 1 or 2. Alone, you have the whole screen and the [computer](../../../race/computer-driver/computer-driver.md) drives the other animal
 - Championship: all races one after another, for [points](../../../race/championship/championship.md)
 - Watch: the [computer](../../../race/computer-driver/computer-driver.md) drives for both players
 - Race: Formula, Stock cars or Desert

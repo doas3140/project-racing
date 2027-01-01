@@ -7,6 +7,7 @@ How the game is laid out on the TV. Part of [design](../design.md).
 ## Layout
 
 - Two players: split screen, one on the left and one on the right.
+- One player: the whole screen.
 - A shared area at the top for both players.
 
 ## What the top shows

@@ -27,6 +27,7 @@ const NOTHING: cars.Pedals = { gas: 0, brake: 0, steer: 0 }
 function lineUp(state: State, track: map.Track) {
   state.players = state.players.map((player, i) => createPlayer(track, i, player.driver, state.series, player.autopilot))
   state.items = items.create()
+  state.computers = state.players.map((_, i) => state.watch || (state.controls.alone && i === 1) ? computerDriver.create() : null)
   state.traffic = createTraffic(track, state.series)
   state.conditions = conditions.create(games.SERIES[state.series].climate)
   state.seconds = 0; state.leftover = 0; state.paused = false
@@ -35,16 +36,13 @@ function lineUp(state: State, track: map.Track) {
 export function start(state: State, track: map.Track) {
   lineUp(state, track)
   controls.forgetTaps(state.controls)
-  if (state.watch) watch(state)
   state.countdown = race.COUNTDOWN_SECONDS
   state.phase = 'countdown'
 }
-/** The computer drives for both players. */
-const watch = (state: State) => { state.watch = state.players.map(() => computerDriver.create()) }
 export function openMenu(state: State, track: map.Track) {
+  state.watch = false; state.championship = null
   lineUp(state, track)
   controls.forgetTaps(state.controls)
-  state.watch = null; state.championship = null
   state.phase = 'menu'
 }
 export function swapDrivers({ players }: State) {
@@ -77,7 +75,7 @@ export function press(state: State, track: map.Track, button: buttons.Button) {
   if (button === 'play') start(state, track)
   else if (button === 'championship') { state.championship = championship.create(); startRound(state, track) }
   else if (button === 'next') { if (state.championship && !championship.isOver(state.championship)) { championship.nextRace(state.championship); startRound(state, track) } }
-  else if (button === 'watch') { state.championship = null; watch(state); start(state, track) }
+  else if (button === 'watch') { state.championship = null; state.watch = true; start(state, track) }
   else if (button === 'openMenu') openMenu(state, track)
   else if (button === 'resume') state.paused = false
   else if (button === 'fullScreen') state.wantsFullScreen = true
@@ -85,6 +83,7 @@ export function press(state: State, track: map.Track, button: buttons.Button) {
   else if (button === 'swap') swapDrivers(state)
   else if (button === 'formula' || button === 'nascar' || button === 'dakar') chooseSeries(state, button)
   else if (button === 'laps5' || button === 'laps10') state.totalLaps = button === 'laps5' ? 5 : 10
+  else if (button === 'players1' || button === 'players2') controls.setAlone(state.controls, button === 'players1')
   else if (button === 'controllers') controls.setControllers(state.controls, !state.controls.controllersOn)
   else controls.leaveSeat(state.controls, button === 'leave0' ? 0 : 1)
 }
@@ -119,7 +118,8 @@ export function update(state: State, track: map.Track, elapsed: number) {
 
 /** One step of the countdown or the race. */
 export function step(state: State, track: map.Track, dt: number) {
-  if (!state.watch) state.players.forEach((player, i) => {
+  state.players.forEach((player, i) => {
+    if (state.computers[i]) return
     const move = controls.slider(state.controls, i)
     if (move) player.autopilot = games.limitAutopilot(state.series, player.autopilot + move * SLIDER_SPEED * dt)
   })
@@ -129,12 +129,12 @@ export function step(state: State, track: map.Track, dt: number) {
     state.phase = 'race'
   }
   if (state.phase !== 'race') return
-  const { players } = state, someoneOnLap2 = players.some(player => player.racer.laps.length > 0)
+  const { players, computers } = state, someoneOnLap2 = players.some(player => player.racer.laps.length > 0)
   state.seconds += dt
   conditions.update(state.conditions, someoneOnLap2, dt)
   const everyone = [...players.map(player => player.car), ...state.traffic.map(rival => rival.car)], rivalWrecks = state.traffic.map(rival => rival.car.wrecked > 0)
-  const pedals = players.map((player, i) => state.watch
-    ? computerDriver.drive(state.watch[i], player, everyone.filter(car => car !== player.car), players[1 - i].racer.along - player.racer.along, player.pocket.holding ? null : items.nextBox(state.items, track, player.racer.along, state.watch[i].lane), track, state.conditions.road, state.seconds, dt)
+  const pedals = players.map((player, i) => computers[i]
+    ? computerDriver.drive(computers[i], player, everyone.filter(car => car !== player.car), players[1 - i].racer.along - player.racer.along, player.pocket.holding ? null : items.nextBox(state.items, track, player.racer.along, computers[i].lane), track, state.conditions.road, state.seconds, dt)
     : controls.pedals(state.controls, i))
   const bumps = players.map(player => player.car.bump), wrecks = players.map(player => player.car.wrecked > 0)
   players.forEach((player, i) => {
@@ -144,18 +144,18 @@ export function step(state: State, track: map.Track, dt: number) {
     pitStop.drive(pit, track, car, i, dt)
   })
   drivingPhysics.step([...players.map((player, i) => ({
-    car: player.car, near: player.racer.index, power: pitStop.power(player.pit) * items.power(player.pocket), autopilot: state.watch || pitStop.wantsIn(player.pit, track, player.racer.along, pedals[i].steer) ? 0 : player.autopilot, inPit: player.pit.lane !== null, ghost: player.racer.finished !== null,
+    car: player.car, near: player.racer.index, power: pitStop.power(player.pit) * items.power(player.pocket), autopilot: computers[i] || pitStop.wantsIn(player.pit, track, player.racer.along, pedals[i].steer) ? 0 : player.autopilot, inPit: player.pit.lane !== null, ghost: player.racer.finished !== null,
     pedals: player.racer.finished === null ? pedals[i] : slowDown(player, track),
   })), ...state.traffic.map(rival => ({ car: rival.car, near: rival.racer.index, power: 1, autopilot: 0, pedals: traffic.pedals(rival, everyone, track, state.conditions.road) }))], track, state.conditions, state.seconds, dt)
   traffic.update(state.traffic, rivalWrecks, everyone, track, state.conditions.road, state.seconds, dt)
   useItems(state, track, everyone, dt)
-  if (!state.watch) players.forEach((player, i) => controls.feelHit(state.controls, i, bumps[i], player.car.bump))
+  players.forEach((player, i) => { if (!computers[i]) controls.feelHit(state.controls, i, bumps[i], player.car.bump) })
 
   players.forEach((player, i) => {
     const newLap = race.follow(player.racer, track, player.car, games.laps(state.series, state.totalLaps), state.seconds, dt)
     if (newLap && player.racer.finished === null && !track.pitLane) pitStop.open(player.pit)
-    const { choices } = games.SERIES[state.series], choice = !state.watch && player.pit.choosing > 0 ? controls.choice(state.controls, i) : null
-    const wanted = state.watch ? computerDriver.choose(player, choices, state.conditions.road, state.conditions.weather.fog) : choice === null ? undefined : choices[choice]
+    const { choices } = games.SERIES[state.series], choice = !computers[i] && player.pit.choosing > 0 ? controls.choice(state.controls, i) : null
+    const wanted = computers[i] ? computerDriver.choose(player, choices, state.conditions.road, state.conditions.weather.fog) : choice === null ? undefined : choices[choice]
     if (wanted) pitStop.choose(player.pit, player.car, wanted)
     const ready = pitStop.update(player.pit, dt)
     if (ready === 'lights') player.car.fogLights = true
@@ -165,7 +165,8 @@ export function step(state: State, track: map.Track, dt: number) {
     if (!player.pit.lane) rescue(player, track, pedals[i], dt)
   })
   const first = Math.min(...players.map(player => player.racer.finished ?? Infinity))
-  if (players.every(player => player.racer.finished !== null && state.seconds - player.racer.finished > 3) || state.seconds - first > race.WAIT_SECONDS) {
+  const people = players.filter((_, i) => !computers[i]), last = people.length ? Math.max(...people.map(player => player.racer.finished ?? Infinity)) : Infinity
+  if (players.every(player => player.racer.finished !== null && state.seconds - player.racer.finished > 3) || state.seconds - first > race.WAIT_SECONDS || state.seconds - last > race.WAIT_FOR_COMPUTER) {
     state.phase = 'results'
     if (state.championship) championship.addRace(state.championship, players.map(player => player.racer))
   }
@@ -176,10 +177,10 @@ function useItems(state: State, track: map.Track, everyone: cars.Car[], dt: numb
   const { players } = state
   players.forEach((player, i) => {
     const { car, racer, pocket, pit } = player, behind = players[1 - i].racer.along - racer.along, ahead = (racer.index + Math.round(car.speed * 1.2 / track.step)) % track.count
-    const wants = state.watch ? items.isGoodMoment(pocket, behind, Math.abs(track.bend[ahead])) : controls.itemTapped(state.controls, i)
-    if (wants && racer.finished === null && !pit.lane) items.use(pocket, state.items, car, track)
+    const wants = state.computers[i] ? items.isGoodMoment(pocket, behind, Math.abs(track.bend[ahead])) : controls.itemTapped(state.controls, i)
+    if (wants && racer.finished === null && !pit.lane) items.use(pocket, state.items, car, track, players[1 - i])
   })
-  items.update(state.items, players.map(({ car, pocket, racer, pit }, i) => ({ car, pocket, lead: racer.along - players[1 - i].racer.along, plays: racer.finished === null && !pit.lane })), everyone, track, dt)
+  items.update(state.items, players.map(({ car, pocket, racer, pit }, i) => ({ car, pocket, lead: racer.along - players[1 - i].racer.along, plays: racer.finished === null && !pit.lane })), everyone, track, dt, games.SERIES[state.series].boxes)
 }
 
 // After the finish the car follows the road by itself and stops.

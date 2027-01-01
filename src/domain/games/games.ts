@@ -5,13 +5,14 @@ import * as formula from '../formula/api.ts'
 import type { CreateLand, Track } from '../map/api.ts'
 import * as math from '../math/api.ts'
 import * as nascar from '../nascar/api.ts'
+import type { Boxes } from '../race/items/api.ts'
 import type { Choice } from '../race/pit-stop/api.ts'
 
 export type MapName = 'circuit' | 'oval' | 'desert'
 /** autopilot: how much it helps at the start, from 0 to 1. choices: what you can choose after every lap.
  * parts: a race from A to B is driven once, and has this many parts instead of laps.
- * traffic: computer cars drive on the track too. */
-export type Series = { title: string, map: MapName, car: CarKind, autopilot: number, climate: Climate, choices: readonly Choice[], parts?: number, traffic?: boolean }
+ * traffic: computer cars drive on the track too. boxes: what is in the surprise boxes, if it is special. */
+export type Series = { title: string, map: MapName, car: CarKind, autopilot: number, climate: Climate, choices: readonly Choice[], parts?: number, traffic?: boolean, boxes?: Boxes }
 export type SeriesName = 'formula' | 'nascar' | 'dakar'
 
 /** The three games. This directory is the only place that knows all of them. */

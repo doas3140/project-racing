@@ -151,9 +151,23 @@ test('fog lights come on after the pit stop and keep the tires', () => {
 test('a race to watch ends in the menu, and the players drive again', () => {
   const state = game.create(track)
   game.press(state, track, 'watch')
-  assert.deepEqual([state.phase, state.watch?.length], ['countdown', 2])
-  state.phase = 'results'; game.press(state, track, 'play'); assert.equal(state.watch?.length, 2)
-  game.press(state, track, 'openMenu'); game.press(state, track, 'play'); assert.equal(state.watch, null)
+  assert.deepEqual([state.phase, state.computers.every(Boolean)], ['countdown', true])
+  state.phase = 'results'; game.press(state, track, 'play'); assert.ok(state.computers.every(Boolean))
+  game.press(state, track, 'openMenu'); game.press(state, track, 'play'); assert.deepEqual(state.computers, [null, null])
+})
+
+test('alone, the computer drives the other car, and you have the whole keyboard', () => {
+  const state = game.create(track)
+  game.press(state, track, 'players1'); game.press(state, track, 'play')
+  assert.deepEqual(state.computers.map(Boolean), [false, true])
+  state.phase = 'race'; state.controls.held.ArrowUp = true
+  for (let i = 0; i < 120 * 4; i++) game.step(state, track, game.STEP)
+  assert.ok(state.players.every(({ car }) => car.speed > 15))
+  const [you, computer] = state.players; you.racer.finished = state.seconds
+  for (let i = 0; i < 120 * 11; i++) game.step(state, track, game.STEP)
+  assert.deepEqual([state.phase, computer.racer.finished], ['results', null])           // Nobody waits long for the computer
+  game.press(state, track, 'openMenu'); game.press(state, track, 'players2'); game.press(state, track, 'play')
+  assert.deepEqual(state.computers, [null, null])
 })
 
 test('a controller can use every menu', () => {
@@ -166,6 +180,8 @@ test('a controller can use every menu', () => {
     const push = (x: number, y: number) => { pad.axes = [x, y]; look(); look(); pad.axes = [0, 0]; look() }
     press(0)
     assert.deepEqual([state.controls.seats[0], state.phase], [0, 'menu'])                 // The first press only connects it
+    push(0, 1); assert.equal(state.selected, 'players1'); press(0); assert.equal(state.controls.alone, true)
+    push(1, 0); press(0); assert.equal(state.controls.alone, false)
     push(0, 1); assert.equal(state.selected, 'championship'); push(1, 0); assert.equal(state.selected, 'watch')
     push(0, 1); assert.equal(state.selected, 'formula')
     push(1, 0); push(1, 0); press(0); assert.equal(state.series, 'dakar')

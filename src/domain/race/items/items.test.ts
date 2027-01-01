@@ -34,3 +34,18 @@ test('the one behind gets a rocket more often', () => {
   const rockets = (lead: number) => Array.from({ length: 100 }, (_, i) => items.pick(lead, i / 100)).filter(item => item === 'rocket').length
   assert.ok(rockets(-50) > 3 * rockets(50))
 })
+
+test('NASCAR boxes: a repair only for a broken car, and a parachute that slows the other one down', () => {
+  const boxes = games.SERIES.nascar.boxes, found = (damaged: boolean) => new Set(Array.from({ length: 100 }, (_, i) => items.pick(-50, i / 100, boxes, damaged)))
+  assert.deepEqual([...found(true)].sort(), ['oil', 'parachute', 'repair', 'rocket'])
+  assert.ok(!found(false).has('repair'))
+  const state = begin(), [red, blue] = state.players
+  red.car.damage = 0.6; red.pocket.holding = 'repair'; items.use(red.pocket, state.items, red.car, track, blue)
+  assert.equal(red.car.damage, 0)
+  for (const { car } of state.players) Object.assign(car, { vx: Math.sin(car.heading) * 55, vz: Math.cos(car.heading) * 55, speed: 55 })
+  state.controls.held.KeyW = state.controls.held.ArrowUp = true
+  red.pocket.holding = 'parachute'; items.use(red.pocket, state.items, red.car, track, blue)
+  for (let i = 0; i < 120 * 3; i++) game.step(state, track, game.STEP)
+  console.log('after 3 seconds: free', Math.round(red.car.speed * 3.6), 'km/h, with a parachute', Math.round(blue.car.speed * 3.6))
+  assert.ok(blue.car.speed < red.car.speed * 0.8 && blue.car.speed > 20)
+})

@@ -3,6 +3,8 @@ import * as map from '../map/api.ts'
 export const COUNTDOWN_SECONDS = 5
 /** After the first player finishes, the other one has this long. */
 export const WAIT_SECONDS = 90
+/** When only the computer still drives, nobody wants to wait that long. */
+export const WAIT_FOR_COMPUTER = 10
 
 /** along: meters driven since the start line, negative on the grid. laps: the time of every finished lap. */
 export type Racer = { index: number, along: number, laps: number[], lapStart: number, finished: number | null, wrongWay: number, stuck: number }
