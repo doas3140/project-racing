@@ -18,6 +18,10 @@ npm run play
 
 `npm run play` opens the full quality game on port 5201. `npm run dev` is for developing, on port 5200, with the summaries at `/summaries/` and a controller check at `/controllers`.
 
+## Online
+
+Every change to `main` is tested and then published by itself, in a few minutes (`.github/workflows/publish.yml`). If a test fails, the old version stays online.
+
 ## Structure
 
 Everything is in `src/domain`. `formula`, `nascar`, `dakar` and `toys` have their own car, map and rules, and never import from each other. `games` lists the four, and everything else is shared.

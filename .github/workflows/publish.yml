@@ -1,0 +1,39 @@
+# Every change to main is checked, and then replaces the online game.
+# The online game is the gh-pages branch. If a check fails, the old version stays online.
+name: Publish the game
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: publish                                                         # Never two at once
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - name: Put the build on gh-pages
+        run: |
+          touch dist/.nojekyll
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --depth=1 origin gh-pages
+          old=$(git rev-parse FETCH_HEAD)
+          export GIT_INDEX_FILE="$RUNNER_TEMP/pages.index"
+          git --work-tree=dist add -f -A .
+          new=$(git commit-tree "$(git write-tree)" -p "$old" -m "The game, built from ${GITHUB_SHA::7}")
+          git push origin "$new:refs/heads/gh-pages"
